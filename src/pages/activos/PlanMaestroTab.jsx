@@ -7,6 +7,7 @@ import {
   getPlanMaestroRequest,
 } from '../../api/activos.api';
 import { extractApiError } from '../../api/client';
+import Combobox from '../../components/ui/Combobox';
 import Pagination from '../../components/ui/Pagination';
 import {
   ESPECIALIDADES_PM,
@@ -119,28 +120,28 @@ export default function PlanMaestroTab({ canEdit, activoFilter, onClearActivoFil
             />
           </div>
           <div className="sm:col-span-2">
-            <select value={especialidad} onChange={(e) => resetPageAnd(setEspecialidad)(e.target.value)} className={inputClass}>
-              <option value="">Especialidad</option>
-              {ESPECIALIDADES_PM.map((e) => (
-                <option key={e} value={e}>{e}</option>
-              ))}
-            </select>
+            <Combobox
+              placeholder="Especialidad"
+              value={especialidad}
+              onChange={(v) => resetPageAnd(setEspecialidad)(v)}
+              options={ESPECIALIDADES_PM.map((e) => ({ value: e, label: e }))}
+            />
           </div>
           <div className="sm:col-span-2">
-            <select value={frecuencia} onChange={(e) => resetPageAnd(setFrecuencia)(e.target.value)} className={inputClass}>
-              <option value="">Frecuencia</option>
-              {FRECUENCIAS.map((f) => (
-                <option key={f} value={f}>{f}</option>
-              ))}
-            </select>
+            <Combobox
+              placeholder="Frecuencia"
+              value={frecuencia}
+              onChange={(v) => resetPageAnd(setFrecuencia)(v)}
+              options={FRECUENCIAS.map((f) => ({ value: f, label: f }))}
+            />
           </div>
           <div className="sm:col-span-3">
-            <select value={grupoOt} onChange={(e) => resetPageAnd(setGrupoOt)(e.target.value)} className={inputClass}>
-              <option value="">Grupo OT</option>
-              {[...new Set(grupos.map((g) => g.grupo_ot))].map((g) => (
-                <option key={g} value={g}>{g}</option>
-              ))}
-            </select>
+            <Combobox
+              placeholder="Grupo OT"
+              value={grupoOt}
+              onChange={(v) => resetPageAnd(setGrupoOt)(v)}
+              options={[...new Set(grupos.map((g) => g.grupo_ot))].map((g) => ({ value: g, label: g }))}
+            />
           </div>
         </div>
         <div className="flex gap-2 justify-end">

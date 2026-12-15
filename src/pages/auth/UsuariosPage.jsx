@@ -18,6 +18,7 @@ import {
   updateUsuarioRequest,
 } from '../../api/auth.api';
 import { extractApiError } from '../../api/client';
+import Combobox from '../../components/ui/Combobox';
 import Modal from '../../components/ui/Modal';
 import RoleBadge from '../../components/ui/RoleBadge';
 import { useAuth } from '../../context/AuthContext';
@@ -245,18 +246,15 @@ export default function UsuariosPage() {
         </div>
 
         <div className="sm:col-span-3">
-          <select
+          <Combobox
+            placeholder="Todos los roles"
             value={filterRol}
-            onChange={(e) => setFilterRol(e.target.value)}
-            className="w-full min-h-10.5 px-3 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#D91E1E]"
-          >
-            <option value="">Todos los roles</option>
-            {Object.values(ROLES).map((r) => (
-              <option key={r} value={r}>
-                {ROLE_LABELS[r]} ({r})
-              </option>
-            ))}
-          </select>
+            onChange={setFilterRol}
+            options={Object.values(ROLES).map((r) => ({
+              value: r,
+              label: `${ROLE_LABELS[r]} (${r})`,
+            }))}
+          />
         </div>
 
         <div className="sm:col-span-2">

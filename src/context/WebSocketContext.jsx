@@ -9,6 +9,8 @@ const EVENT_TITLES = {
   'planificacion.tarea_actualizada': 'Tarea planificada actualizada',
   'planificacion.tarea_desasignada': 'Tarea reasignada',
   'planificacion.tarea_estado_actualizado': 'Avance de tarea actualizado',
+  'planificacion.tarea_pausada': 'Tarea pausada',
+  'planificacion.tarea_reanudada': 'Tarea reanudada',
   'ot.asignada': 'Nueva Orden de Trabajo asignada',
   'ot.pendiente_aprobacion': 'OT pendiente de aprobación',
   'ot.lista_verificacion': 'OT lista para verificación de inocuidad',
@@ -18,7 +20,31 @@ const EVENT_TITLES = {
   'bitacora.escalada_ot': 'Bitácora escalada a OT formal',
 };
 
-function formatNotification(payload) {
+function resolveNotificationRoute(event, data, userRol) {
+  if (event.startsWith('planificacion.')) {
+    if (
+      userRol !== 'TECNICO' &&
+      (event === 'planificacion.tarea_estado_actualizado' ||
+        event === 'planificacion.tarea_pausada' ||
+        event === 'planificacion.tarea_reanudada')
+    ) {
+      return '/planificacion';
+    }
+    return '/mis-tareas';
+  }
+  if (event.startsWith('ot.')) {
+    return data.ot_id ? `/ordenes-trabajo?ot_id=${data.ot_id}` : '/ordenes-trabajo';
+  }
+  if (event.startsWith('bitacora.')) {
+    if (event === 'bitacora.escalada_ot' && data.ot_id) {
+      return `/ordenes-trabajo?ot_id=${data.ot_id}`;
+    }
+    return data.bitacora_id ? `/bitacora?bitacora_id=${data.bitacora_id}` : '/bitacora';
+  }
+  return '/notificaciones';
+}
+
+function formatNotification(payload, userRol) {
   const event = payload?.event || 'info';
   const data = payload?.data || {};
   const title = EVENT_TITLES[event] || 'Notificación del sistema';
@@ -37,6 +63,7 @@ function formatNotification(payload) {
     event,
     title,
     description,
+    route: resolveNotificationRoute(event, data, userRol),
     timestamp: payload?.timestamp || new Date().toISOString(),
     raw: data,
     read: false,
@@ -44,7 +71,8 @@ function formatNotification(payload) {
 }
 
 export function WebSocketProvider({ children }) {
-  const { token, isAuthenticated } = useAuth();
+  const { token, isAuthenticated, user } = useAuth();
+  const userRol = user?.rol;
   const [isConnected, setIsConnected] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [activeToast, setActiveToast] = useState(null);
@@ -79,7 +107,7 @@ export function WebSocketProvider({ children }) {
             const parsed = JSON.parse(msgEvent.data);
             if (!parsed?.event || parsed.event.startsWith('ws.')) return;
 
-            const item = formatNotification(parsed);
+            const item = formatNotification(parsed, userRol);
             setNotifications((prev) => [item, ...prev].slice(0, 50));
             setActiveToast(item);
 
@@ -126,7 +154,11 @@ export function WebSocketProvider({ children }) {
         wsRef.current = null;
       }
     };
-  }, [isAuthenticated, token]);
+  }, [isAuthenticated, token, userRol]);
+
+  const markAsRead = useCallback((id) => {
+    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
+  }, []);
 
   const markAllAsRead = useCallback(() => {
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
@@ -151,11 +183,12 @@ export function WebSocketProvider({ children }) {
       notifications,
       unreadCount,
       activeToast,
+      markAsRead,
       markAllAsRead,
       clearNotifications,
       dismissToast,
     }),
-    [isConnected, notifications, unreadCount, activeToast, markAllAsRead, clearNotifications, dismissToast]
+    [isConnected, notifications, unreadCount, activeToast, markAsRead, markAllAsRead, clearNotifications, dismissToast]
   );
 
   return <WebSocketContext.Provider value={value}>{children}</WebSocketContext.Provider>;

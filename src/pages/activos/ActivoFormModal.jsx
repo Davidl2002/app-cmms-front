@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { extractApiError } from '../../api/client';
 import { createActivoRequest, updateActivoRequest } from '../../api/activos.api';
+import Combobox from '../../components/ui/Combobox';
 import Modal from '../../components/ui/Modal';
 import {
   CRITICIDADES,
@@ -146,33 +147,21 @@ export default function ActivoFormModal({
           </div>
           <div>
             <label className={labelClass}>Categoría</label>
-            <select
+            <Combobox
+              placeholder="— Sin categoría —"
               value={form.categoria_codigo}
-              onChange={(e) => set('categoria_codigo', e.target.value)}
-              className={inputClass}
-            >
-              <option value="">— Sin categoría —</option>
-              {categorias.map((c) => (
-                <option key={c.codigo} value={c.codigo}>
-                  {c.codigo} · {c.nombre}
-                </option>
-              ))}
-            </select>
+              onChange={(v) => set('categoria_codigo', v)}
+              options={categorias.map((c) => ({ value: c.codigo, label: `${c.codigo} · ${c.nombre}` }))}
+            />
           </div>
           <div>
             <label className={labelClass}>Ubicación</label>
-            <select
+            <Combobox
+              placeholder="— Sin ubicación —"
               value={form.ubicacion_codigo}
-              onChange={(e) => set('ubicacion_codigo', e.target.value)}
-              className={inputClass}
-            >
-              <option value="">— Sin ubicación —</option>
-              {ubicaciones.map((u) => (
-                <option key={u.codigo} value={u.codigo}>
-                  {u.codigo} · {u.nombre}
-                </option>
-              ))}
-            </select>
+              onChange={(v) => set('ubicacion_codigo', v)}
+              options={ubicaciones.map((u) => ({ value: u.codigo, label: `${u.codigo} · ${u.nombre}` }))}
+            />
           </div>
         </div>
 
