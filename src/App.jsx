@@ -4,6 +4,7 @@ import ProtectedRoute from './components/layout/ProtectedRoute';
 import ModulePlaceholder from './components/ui/ModulePlaceholder';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { WebSocketProvider } from './context/WebSocketContext';
+import ActivosPage from './pages/activos/ActivosPage';
 import LoginPage from './pages/auth/LoginPage';
 import UsuariosPage from './pages/auth/UsuariosPage';
 import DashboardPage from './pages/dashboard/DashboardPage';
@@ -51,17 +52,7 @@ export default function App() {
                 <Route path="/notificaciones" element={<NotificacionesPage />} />
 
                 {/* Vistas preparadas para Fases 2 a 6 */}
-                <Route
-                  path="/activos"
-                  element={
-                    <ModulePlaceholder
-                      title="Catálogo de Activos y Plan Maestro"
-                      formatCode="CATÁLOGOS"
-                      phaseLabel="Fase 2 Frontend"
-                      description="Consulta filtrada de ubicaciones, equipos, activos agrupados (Coches de Secado) y tareas del Plan Maestro."
-                    />
-                  }
-                />
+                <Route path="/activos" element={<ActivosPage />} />
 
                 <Route
                   element={<ProtectedRoute allowedRoles={[ROLES.SUPERADMIN, ROLES.ADMIN]} />}
