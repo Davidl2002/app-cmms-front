@@ -9,6 +9,8 @@ import LoginPage from './pages/auth/LoginPage';
 import UsuariosPage from './pages/auth/UsuariosPage';
 import DashboardPage from './pages/dashboard/DashboardPage';
 import NotificacionesPage from './pages/notificaciones/NotificacionesPage';
+import MisTareasPage from './pages/planificacion/MisTareasPage';
+import PlanificacionPage from './pages/planificacion/PlanificacionPage';
 import { getDefaultRouteForRole, ROLES } from './utils/roles';
 
 function HomeRedirect() {
@@ -57,17 +59,7 @@ export default function App() {
                 <Route
                   element={<ProtectedRoute allowedRoles={[ROLES.SUPERADMIN, ROLES.ADMIN]} />}
                 >
-                  <Route
-                    path="/planificacion"
-                    element={
-                      <ModulePlaceholder
-                        title="Planificación Semanal de Mantenimiento"
-                        formatCode="RM-PSM-01"
-                        phaseLabel="Fase 3 Frontend"
-                        description="Tablero semanal por días para programación preventiva y asignación múltiple de técnicos responsables."
-                      />
-                    }
-                  />
+                  <Route path="/planificacion" element={<PlanificacionPage />} />
                 </Route>
 
                 <Route
@@ -77,17 +69,7 @@ export default function App() {
                     />
                   }
                 >
-                  <Route
-                    path="/mis-tareas"
-                    element={
-                      <ModulePlaceholder
-                        title="Mis Tareas Asignadas"
-                        formatCode="RM-PSM-01"
-                        phaseLabel="Fase 3 Frontend"
-                        description="Agenda móvil priorizada por día para técnicos en planta con acceso directo para iniciar Órdenes de Trabajo."
-                      />
-                    }
-                  />
+                  <Route path="/mis-tareas" element={<MisTareasPage />} />
                 </Route>
 
                 <Route

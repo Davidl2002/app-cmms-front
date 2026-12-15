@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { extractApiError } from '../../api/client';
 import { createPlanMaestroRequest, updatePlanMaestroRequest } from '../../api/activos.api';
+import Combobox from '../../components/ui/Combobox';
 import Modal from '../../components/ui/Modal';
 import {
   ESPECIALIDADES_PM,
@@ -68,6 +69,10 @@ export default function PlanMaestroFormModal({ isOpen, onClose, tarea, activos, 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    if (!form.activo_id) {
+      setError('Selecciona un activo.');
+      return;
+    }
     setSaving(true);
     try {
       const payload = {
@@ -127,19 +132,13 @@ export default function PlanMaestroFormModal({ isOpen, onClose, tarea, activos, 
           </div>
           <div className="sm:col-span-2">
             <label className={labelClass}>Activo *</label>
-            <select
-              required
+            <Combobox
+              placeholder="— Buscar o seleccionar activo —"
+              clearable={false}
               value={form.activo_id}
-              onChange={(e) => set('activo_id', e.target.value)}
-              className={inputClass}
-            >
-              <option value="">— Seleccionar activo —</option>
-              {activos.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.codigo_activo} · {a.nombre}
-                </option>
-              ))}
-            </select>
+              onChange={(v) => set('activo_id', v)}
+              options={activos.map((a) => ({ value: a.id, label: `${a.codigo_activo} · ${a.nombre}` }))}
+            />
           </div>
         </div>
 
@@ -165,12 +164,12 @@ export default function PlanMaestroFormModal({ isOpen, onClose, tarea, activos, 
           </div>
           <div>
             <label className={labelClass}>Especialidad</label>
-            <select value={form.especialidad} onChange={(e) => set('especialidad', e.target.value)} className={inputClass}>
-              <option value="">— Sin definir —</option>
-              {ESPECIALIDADES_PM.map((t) => (
-                <option key={t} value={t}>{t}</option>
-              ))}
-            </select>
+            <Combobox
+              placeholder="— Sin definir —"
+              value={form.especialidad}
+              onChange={(v) => set('especialidad', v)}
+              options={ESPECIALIDADES_PM.map((t) => ({ value: t, label: t }))}
+            />
           </div>
           <div>
             <label className={labelClass}>Área responsable</label>

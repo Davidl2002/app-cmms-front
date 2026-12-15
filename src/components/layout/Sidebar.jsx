@@ -6,9 +6,11 @@ import { useWebSocket } from '../../context/WebSocketContext';
 import { ROLE_LABELS } from '../../utils/roles';
 import { SIDEBAR_NAV_ITEMS } from './navConfig';
 
-export default function Sidebar() {
+export default function Sidebar({ isOpen = true }) {
   const { user, logout } = useAuth();
   const { unreadCount, isConnected } = useWebSocket();
+
+  if (!isOpen) return null;
 
   const visibleItems = SIDEBAR_NAV_ITEMS.filter(
     (item) => user && item.roles.includes(user.rol)

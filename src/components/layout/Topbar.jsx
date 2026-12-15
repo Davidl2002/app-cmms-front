@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { Bell, LogOut, Menu, Wifi, WifiOff, X } from 'lucide-react';
+import { Bell, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Wifi, WifiOff, X } from 'lucide-react';
 import logoAndes from '../../images/images.png';
 import { useAuth } from '../../context/AuthContext';
 import { useWebSocket } from '../../context/WebSocketContext';
 import RoleBadge from '../ui/RoleBadge';
 import { SIDEBAR_NAV_ITEMS } from './navConfig';
 
-export default function Topbar() {
+export default function Topbar({ sidebarOpen = true, onToggleSidebar }) {
   const { user, logout } = useAuth();
   const { isConnected, unreadCount } = useWebSocket();
   const location = useLocation();
@@ -33,6 +33,23 @@ export default function Topbar() {
           >
             <Menu className="w-5 h-5" />
           </button>
+
+          {/* Botón ocultar/mostrar Sidebar en escritorio */}
+          {onToggleSidebar && (
+            <button
+              type="button"
+              onClick={onToggleSidebar}
+              className="hidden md:inline-flex p-2 -ml-1.5 rounded-xl text-zinc-600 hover:text-[#D91E1E] hover:bg-red-50 transition-colors"
+              title={sidebarOpen ? 'Ocultar barra lateral' : 'Mostrar barra lateral'}
+              aria-label={sidebarOpen ? 'Ocultar barra lateral' : 'Mostrar barra lateral'}
+            >
+              {sidebarOpen ? (
+                <PanelLeftClose className="w-5 h-5" />
+              ) : (
+                <PanelLeftOpen className="w-5 h-5" />
+              )}
+            </button>
+          )}
 
           {/* Logo compacto en móvil */}
           <img

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AlertCircle, Edit3, Layers, ListChecks, Loader2, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
 import { deleteActivoRequest, getActivosRequest } from '../../api/activos.api';
 import { extractApiError } from '../../api/client';
+import Combobox from '../../components/ui/Combobox';
 import Pagination from '../../components/ui/Pagination';
 import {
   CRITICIDADES,
@@ -133,39 +134,39 @@ export default function ActivosTab({ canEdit, ubicaciones, categorias, onViewPla
             />
           </div>
           <div className="sm:col-span-3">
-            <select value={ubicacion} onChange={(e) => resetPageAnd(setUbicacion)(e.target.value)} className={inputClass}>
-              <option value="">Todas las ubicaciones</option>
-              {ubicaciones.map((u) => (
-                <option key={u.codigo} value={u.codigo}>{u.codigo} · {u.nombre}</option>
-              ))}
-            </select>
+            <Combobox
+              placeholder="Todas las ubicaciones"
+              value={ubicacion}
+              onChange={(v) => resetPageAnd(setUbicacion)(v)}
+              options={ubicaciones.map((u) => ({ value: u.codigo, label: `${u.codigo} · ${u.nombre}` }))}
+            />
           </div>
           <div className="sm:col-span-4">
-            <select value={categoria} onChange={(e) => resetPageAnd(setCategoria)(e.target.value)} className={inputClass}>
-              <option value="">Todas las categorías</option>
-              {categorias.map((c) => (
-                <option key={c.codigo} value={c.codigo}>{c.codigo} · {c.nombre}</option>
-              ))}
-            </select>
+            <Combobox
+              placeholder="Todas las categorías"
+              value={categoria}
+              onChange={(v) => resetPageAnd(setCategoria)(v)}
+              options={categorias.map((c) => ({ value: c.codigo, label: `${c.codigo} · ${c.nombre}` }))}
+            />
           </div>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-12 gap-3 items-center">
           <div className="sm:col-span-3">
-            <select value={criticidad} onChange={(e) => resetPageAnd(setCriticidad)(e.target.value)} className={inputClass}>
-              <option value="">Toda criticidad</option>
-              {CRITICIDADES.map((c) => (
-                <option key={c} value={c}>{CRITICIDAD_LABELS[c]}</option>
-              ))}
-            </select>
+            <Combobox
+              placeholder="Toda criticidad"
+              value={criticidad}
+              onChange={(v) => resetPageAnd(setCriticidad)(v)}
+              options={CRITICIDADES.map((c) => ({ value: c, label: CRITICIDAD_LABELS[c] }))}
+            />
           </div>
           <div className="sm:col-span-3">
-            <select value={estado} onChange={(e) => resetPageAnd(setEstado)(e.target.value)} className={inputClass}>
-              <option value="">Todo estado</option>
-              {ESTADOS_ACTIVO.map((s) => (
-                <option key={s} value={s}>{s}</option>
-              ))}
-            </select>
+            <Combobox
+              placeholder="Todo estado"
+              value={estado}
+              onChange={(v) => resetPageAnd(setEstado)(v)}
+              options={ESTADOS_ACTIVO.map((s) => ({ value: s, label: s }))}
+            />
           </div>
           <label className="col-span-2 sm:col-span-3 flex items-center gap-2 cursor-pointer text-sm font-semibold text-zinc-700">
             <input

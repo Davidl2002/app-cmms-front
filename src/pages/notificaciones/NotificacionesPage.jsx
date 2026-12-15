@@ -1,8 +1,10 @@
-import { Bell, CheckCheck, Trash2, Wifi, WifiOff } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { ArrowRight, Bell, CheckCheck, Trash2, Wifi, WifiOff } from 'lucide-react';
 import { useWebSocket } from '../../context/WebSocketContext';
 
 export default function NotificacionesPage() {
-  const { isConnected, notifications, unreadCount, markAllAsRead, clearNotifications } =
+  const navigate = useNavigate();
+  const { isConnected, notifications, unreadCount, markAsRead, markAllAsRead, clearNotifications } =
     useWebSocket();
 
   return (
@@ -67,23 +69,31 @@ export default function NotificacionesPage() {
       ) : (
         <div className="space-y-2.5">
           {notifications.map((n) => (
-            <div
+            <button
               key={n.id}
-              className={`bg-white rounded-xl border p-4 shadow-xs flex items-start justify-between gap-3 ${
+              type="button"
+              onClick={() => {
+                markAsRead(n.id);
+                navigate(n.route || '/notificaciones');
+              }}
+              className={`w-full text-left bg-white rounded-xl border p-4 shadow-xs flex items-center justify-between gap-3 hover:border-[#D91E1E] transition-colors ${
                 n.read ? 'border-zinc-200' : 'border-red-300 bg-red-50/40'
               }`}
             >
               <div className="space-y-1 min-w-0">
                 <div className="flex items-center gap-2">
                   {!n.read && <span className="w-2 h-2 rounded-full bg-[#D91E1E] shrink-0" />}
-                  <p className="text-sm font-bold text-slate-900">{n.title}</p>
+                  <p className="text-sm font-bold text-zinc-900">{n.title}</p>
                 </div>
-                {n.description && <p className="text-xs text-slate-600">{n.description}</p>}
-                <p className="text-[11px] text-slate-400 font-mono">
+                {n.description && <p className="text-xs text-zinc-600">{n.description}</p>}
+                <p className="text-[11px] text-zinc-400 font-mono">
                   {new Date(n.timestamp).toLocaleTimeString('es-EC')}
                 </p>
               </div>
-            </div>
+              <span className="inline-flex items-center gap-1 text-xs font-bold text-[#D91E1E] shrink-0">
+                Abrir <ArrowRight className="w-3.5 h-3.5" />
+              </span>
+            </button>
           ))}
         </div>
       )}
