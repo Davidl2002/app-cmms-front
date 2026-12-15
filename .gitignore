@@ -1,3 +1,34 @@
+# ==========================================
+# VARIABLES DE ENTORNO Y SECRETOS
+# ==========================================
+.env
+.env.*
+!.env.example
 
+# ==========================================
+# DEPENDENCIAS Y BUILD (Vite / React)
+# ==========================================
+node_modules/
+dist/
+dist-ssr/
+.vite/
+*.local
 
+# ==========================================
+# LOGS Y SISTEMA OPERATIVO / IDE
+# ==========================================
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# ==========================================
+# DOCUMENTACIÓN LOCAL
+# ==========================================
 Planificación de Desarrollo Frontend - CMMS ANDESFOODS.pdf

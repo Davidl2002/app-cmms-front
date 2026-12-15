@@ -1,0 +1,71 @@
+import axios from 'axios';
+
+export const TOKEN_STORAGE_KEY = 'cmms_andes_token';
+export const USER_STORAGE_KEY = 'cmms_andes_user';
+
+export const API_BASE_URL =
+  import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1';
+
+export const WS_BASE_URL =
+  import.meta.env.VITE_WS_URL || 'ws://localhost:8000/api/v1/ws';
+
+const apiClient = axios.create({
+  baseURL: API_BASE_URL,
+  timeout: 20000,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+apiClient.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem(TOKEN_STORAGE_KEY);
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
+
+apiClient.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const status = error.response?.status;
+    const requestUrl = error.config?.url || '';
+    const isAuthEndpoint =
+      requestUrl.includes('/auth/login') || requestUrl.includes('/auth/token');
+
+    if (status === 401 && !isAuthEndpoint) {
+      localStorage.removeItem(TOKEN_STORAGE_KEY);
+      localStorage.removeItem(USER_STORAGE_KEY);
+      window.dispatchEvent(new CustomEvent('cmms:unauthorized'));
+    }
+    return Promise.reject(error);
+  }
+);
+
+/**
+ * Extrae mensajes legibles en español desde errores de FastAPI / Pydantic o de red.
+ */
+export function extractApiError(error, fallback = 'Ocurrió un error al comunicarse con el servidor.') {
+  if (!error.response) {
+    return 'No se pudo conectar con el servidor API. Verifica que FastAPI esté activo en el puerto 8000.';
+  }
+  const detail = error.response.data?.detail;
+  if (typeof detail === 'string' && detail.trim()) {
+    return detail;
+  }
+  if (Array.isArray(detail) && detail.length > 0) {
+    return detail
+      .map((item) => {
+        const field = item.loc?.[item.loc.length - 1];
+        const msg = item.msg || 'Valor inválido';
+        return field ? `${field}: ${msg}` : msg;
+      })
+      .join(' | ');
+  }
+  return fallback;
+}
+
+export default apiClient;
