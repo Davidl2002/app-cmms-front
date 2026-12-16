@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Layers, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { extractApiError } from '../../api/client';
 import {
   createTareaEnSemanaRequest,
   updateTareaRequest,
 } from '../../api/planificacion.api';
 import Combobox, { MultiCombobox } from '../../components/ui/Combobox';
+import GroupedUnitsPicker from '../../components/ui/GroupedUnitsPicker';
 import Modal from '../../components/ui/Modal';
 import { FRECUENCIAS, inputClass, labelClass } from '../../utils/activos';
 import { ESTADOS_TAREA, ESTADO_TAREA_LABELS } from '../../utils/planificacion';
@@ -253,42 +254,17 @@ export default function TareaFormModal({
           </div>
         )}
 
-        {/* Bloque contextual para activos agrupados (ej. Coches de Secado) */}
+        {/* Selector individual de unidades numeradas para activos agrupados (ej. Coche 1 y 34) */}
         {selectedActivo?.es_grupo && (
-          <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 space-y-2.5">
-            <div className="flex items-center gap-2 text-xs font-extrabold text-amber-900">
-              <Layers className="w-4 h-4 text-amber-700" />
-              <span>
-                Activo Agrupado: {selectedActivo.nombre} ({selectedActivo.cantidad_total} unidades totales)
-              </span>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className={labelClass}>Unidad puntual o lote intervenido</label>
-                <input
-                  type="text"
-                  value={unidadRef}
-                  onChange={(e) => setUnidadRef(e.target.value)}
-                  placeholder="Ej. Coches #01 al #20"
-                  className={inputClass}
-                />
-              </div>
-              <div>
-                <label className={labelClass}>
-                  Cantidad de unidades (máx. {selectedActivo.cantidad_total})
-                </label>
-                <input
-                  type="number"
-                  min={1}
-                  max={selectedActivo.cantidad_total}
-                  value={cantidadUnidades}
-                  onChange={(e) => setCantidadUnidades(e.target.value)}
-                  placeholder="Ej. 20"
-                  className={inputClass}
-                />
-              </div>
-            </div>
-          </div>
+          <GroupedUnitsPicker
+            activo={selectedActivo}
+            unidadRef={unidadRef}
+            cantidadUnidades={cantidadUnidades}
+            onChange={({ unidad_ref: nextRef, cantidad_unidades: nextCnt }) => {
+              setUnidadRef(nextRef);
+              setCantidadUnidades(nextCnt);
+            }}
+          />
         )}
 
         <div>

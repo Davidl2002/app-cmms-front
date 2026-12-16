@@ -72,7 +72,7 @@ export default function ActivoFormModal({
     setSaving(true);
     try {
       const payload = {
-        codigo_activo: form.codigo_activo.trim(),
+        ...(activo ? { codigo_activo: form.codigo_activo.trim() } : {}),
         nombre: form.nombre.trim(),
         tipo_activo: form.tipo_activo.trim() || 'EQUIPO',
         categoria_codigo: nullIfEmpty(form.categoria_codigo),
@@ -85,12 +85,13 @@ export default function ActivoFormModal({
         es_grupo: form.es_grupo,
         cantidad_total: form.es_grupo ? Number(form.cantidad_total) || 1 : 1,
       };
-      if (activo) {
-        await updateActivoRequest(activo.id, payload);
+        if (activo) {
+        const updated = await updateActivoRequest(activo.id, payload);
+        onSaved(`Activo ${updated.codigo_activo} actualizado correctamente.`);
       } else {
-        await createActivoRequest(payload);
+        const created = await createActivoRequest(payload);
+        onSaved(`Activo ${created.codigo_activo} creado automáticamente.`);
       }
-      onSaved(activo ? 'Activo actualizado correctamente.' : 'Activo creado correctamente.');
       onClose();
     } catch (err) {
       setError(extractApiError(err, 'No se pudo guardar el activo.'));
@@ -116,14 +117,19 @@ export default function ActivoFormModal({
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label className={labelClass}>Código *</label>
-            <input
-              required
-              value={form.codigo_activo}
-              onChange={(e) => set('codigo_activo', e.target.value.toUpperCase())}
-              placeholder="AF-EQ-0082"
-              className={`${inputClass} font-mono`}
-            />
+            <label className={labelClass}>Código</label>
+            {activo ? (
+              <input
+                required
+                value={form.codigo_activo}
+                onChange={(e) => set('codigo_activo', e.target.value.toUpperCase())}
+                className={`${inputClass} font-mono`}
+              />
+            ) : (
+              <div className="min-h-11 px-3.5 rounded-xl border border-dashed border-zinc-300 bg-zinc-50 flex items-center text-xs font-mono font-bold text-zinc-500">
+                Autonumérico (AF-{form.categoria_codigo || 'EQ'}-••••)
+              </div>
+            )}
           </div>
           <div className="sm:col-span-2">
             <label className={labelClass}>Nombre *</label>

@@ -551,18 +551,24 @@ export default function UsuariosPage() {
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Código Técnico (opcional)
+                Código Técnico
               </label>
-              <input
-                type="text"
-                maxLength={15}
-                value={formData.codigo_tecnico}
-                onChange={(e) =>
-                  setFormData({ ...formData, codigo_tecnico: e.target.value.toUpperCase() })
-                }
-                placeholder="Ej. T1, T2, T3..."
-                className="w-full min-h-11 px-3.5 rounded-xl border border-slate-300 text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-sky-600"
-              />
+              {!editingUser && formData.rol === ROLES.TECNICO ? (
+                <div className="min-h-11 px-3.5 rounded-xl border border-dashed border-zinc-300 bg-zinc-50 flex items-center text-xs font-mono font-bold text-zinc-500">
+                  Autonumérico (T2, T3...)
+                </div>
+              ) : (
+                <input
+                  type="text"
+                  maxLength={15}
+                  value={formData.codigo_tecnico}
+                  onChange={(e) =>
+                    setFormData({ ...formData, codigo_tecnico: e.target.value.toUpperCase() })
+                  }
+                  placeholder="Opcional"
+                  className="w-full min-h-11 px-3.5 rounded-xl border border-slate-300 text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-[#D91E1E]"
+                />
+              )}
             </div>
           </div>
 
