@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { handleEvidenceImgError } from '../../api/client';
 import {
   AlertCircle,
   Camera,
@@ -940,6 +941,8 @@ export default function OTDetalleModal({
                                     <img
                                       src={ev.foto_url}
                                       alt={ev.observacion}
+                                      referrerPolicy="no-referrer"
+                                      onError={handleEvidenceImgError(ev.foto_key)}
                                       className="w-full h-full object-cover"
                                     />
                                   </button>
@@ -1174,6 +1177,8 @@ export default function OTDetalleModal({
                           <img
                             src={ev.foto_url}
                             alt={ev.observacion}
+                            referrerPolicy="no-referrer"
+                            onError={handleEvidenceImgError(ev.foto_key)}
                             className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                           />
                         </button>
@@ -1472,6 +1477,8 @@ export default function OTDetalleModal({
               <img
                 src={lightboxEv.foto_url}
                 alt={lightboxEv.observacion}
+                referrerPolicy="no-referrer"
+                onError={handleEvidenceImgError(lightboxEv.foto_key)}
                 className="max-h-[75vh] w-auto object-contain"
               />
             </div>

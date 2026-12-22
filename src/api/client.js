@@ -9,6 +9,21 @@ export const API_BASE_URL =
 export const WS_BASE_URL =
   import.meta.env.VITE_WS_URL || 'ws://localhost:8000/api/v1/ws';
 
+export function getStorageFallbackUrl(fotoKey) {
+  if (!fotoKey) return '';
+  const token = localStorage.getItem(TOKEN_STORAGE_KEY) || '';
+  return `${API_BASE_URL}/storage/archivo?key=${encodeURIComponent(fotoKey)}&token=${encodeURIComponent(token)}`;
+}
+
+export function handleEvidenceImgError(fotoKey) {
+  return (e) => {
+    const img = e.currentTarget;
+    if (!fotoKey || img.dataset.fallbackApplied === '1') return;
+    img.dataset.fallbackApplied = '1';
+    img.src = getStorageFallbackUrl(fotoKey);
+  };
+}
+
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
   timeout: 20000,
