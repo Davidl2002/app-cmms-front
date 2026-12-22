@@ -18,3 +18,16 @@ export async function marcarTodasLeidasRequest() {
 export async function limpiarNotificacionesRequest() {
   await apiClient.delete('/notificaciones');
 }
+
+export async function getVapidPublicKeyRequest() {
+  const { data } = await apiClient.get('/notificaciones/push/public-key');
+  return data;
+}
+
+export async function subscribePushRequest(subscription) {
+  await apiClient.post('/notificaciones/push/subscribe', subscription);
+}
+
+export async function unsubscribePushRequest(endpoint) {
+  await apiClient.post('/notificaciones/push/unsubscribe', { endpoint });
+}

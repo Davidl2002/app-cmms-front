@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
@@ -5,6 +6,7 @@ import {
   BellRing,
   CheckCheck,
   CheckCircle2,
+  PictureInPicture2,
   Trash2,
   Wifi,
   WifiOff,
@@ -13,16 +15,34 @@ import { useWebSocket } from '../../context/WebSocketContext';
 
 export default function NotificacionesPage() {
   const navigate = useNavigate();
+  const [diagMsg, setDiagMsg] = useState(null);
   const {
     isConnected,
     notifications,
     unreadCount,
     pushPermission,
+    pushSubscribed,
+    isPipOpen,
     requestPushPermission,
+    testNotification,
+    toggleFloatingMonitor,
     markAsRead,
     markAllAsRead,
     clearNotifications,
   } = useWebSocket();
+
+  const supportsPip = typeof window !== 'undefined' && 'documentPictureInPicture' in window;
+
+  const handleTest = async () => {
+    const res = await testNotification();
+    if (res?.ok) {
+      setDiagMsg(
+        'Se envió la alerta de prueba. Si escuchaste el sonido pero no viste la tarjeta flotante, revisa en Windows: Configuración → Sistema → Notificaciones (activa el navegador y desactiva "No molestar"). Si usas Brave, activa "Usar servicios de Google para mensajería push" en brave://settings/privacy o usa la Ventana Flotante.'
+      );
+    } else {
+      setDiagMsg(`No se pudo mostrar la notificación del sistema (${res?.reason || 'bloqueada'}).`);
+    }
+  };
 
   return (
     <div className="space-y-5">
@@ -43,6 +63,28 @@ export default function NotificacionesPage() {
             >
               <BellRing className="w-4 h-4" />
               Activar Push en este dispositivo
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={handleTest}
+            className="min-h-10 px-3.5 rounded-xl border border-zinc-300 bg-white hover:bg-zinc-50 text-xs font-semibold text-zinc-700 inline-flex items-center gap-1.5"
+          >
+            <BellRing className="w-4 h-4 text-[#D91E1E]" />
+            Probar alerta y sonido
+          </button>
+          {supportsPip && (
+            <button
+              type="button"
+              onClick={toggleFloatingMonitor}
+              className={`min-h-10 px-3.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 ${
+                isPipOpen
+                  ? 'bg-zinc-900 text-white border-zinc-900'
+                  : 'border-zinc-300 bg-white hover:bg-zinc-50 text-zinc-700'
+              }`}
+            >
+              <PictureInPicture2 className="w-4 h-4" />
+              {isPipOpen ? 'Cerrar ventana flotante' : 'Ventana flotante (siempre visible)'}
             </button>
           )}
           {unreadCount > 0 && (
@@ -69,6 +111,18 @@ export default function NotificacionesPage() {
       </div>
 
       {/* Estado de canal en vivo + estado Push */}
+      {diagMsg && (
+        <div className="p-3.5 rounded-xl border border-blue-200 bg-blue-50 text-blue-900 text-xs flex items-start justify-between gap-3">
+          <span>{diagMsg}</span>
+          <button
+            type="button"
+            onClick={() => setDiagMsg(null)}
+            className="font-bold underline shrink-0"
+          >
+            Cerrar
+          </button>
+        </div>
+      )}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div
           className={`p-3.5 rounded-xl border flex items-center gap-2.5 text-xs font-semibold ${
@@ -101,7 +155,9 @@ export default function NotificacionesPage() {
               <BellRing className="w-4 h-4 shrink-0" />
             )}
             {pushPermission === 'granted'
-              ? 'Notificaciones Push del navegador activas.'
+              ? pushSubscribed
+                ? 'Push del navegador y segundo plano (app cerrada) activas.'
+                : 'Notificaciones Push del navegador activas.'
               : pushPermission === 'denied'
               ? 'Notificaciones Push bloqueadas en el navegador.'
               : 'Activa las notificaciones Push para avisos del sistema operativo.'}
