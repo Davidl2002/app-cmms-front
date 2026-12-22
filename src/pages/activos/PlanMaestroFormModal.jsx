@@ -76,7 +76,7 @@ export default function PlanMaestroFormModal({ isOpen, onClose, tarea, activos, 
     setSaving(true);
     try {
       const payload = {
-        codigo_tarea: form.codigo_tarea.trim(),
+        ...(tarea ? { codigo_tarea: form.codigo_tarea.trim() } : {}),
         activo_id: Number(form.activo_id),
         actividad: form.actividad.trim(),
         tipo_mantenimiento: form.tipo_mantenimiento,
@@ -93,11 +93,12 @@ export default function PlanMaestroFormModal({ isOpen, onClose, tarea, activos, 
         estado: form.estado.trim() || 'VALIDADO',
       };
       if (tarea) {
-        await updatePlanMaestroRequest(tarea.id, payload);
+        const updated = await updatePlanMaestroRequest(tarea.id, payload);
+        onSaved(`Tarea ${updated.codigo_tarea} actualizada.`);
       } else {
-        await createPlanMaestroRequest(payload);
+        const created = await createPlanMaestroRequest(payload);
+        onSaved(`Tarea ${created.codigo_tarea} creada con código automático.`);
       }
-      onSaved(tarea ? 'Tarea del Plan Maestro actualizada.' : 'Tarea del Plan Maestro creada.');
       onClose();
     } catch (err) {
       setError(extractApiError(err, 'No se pudo guardar la tarea.'));
@@ -121,14 +122,19 @@ export default function PlanMaestroFormModal({ isOpen, onClose, tarea, activos, 
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label className={labelClass}>Código tarea *</label>
-            <input
-              required
-              value={form.codigo_tarea}
-              onChange={(e) => set('codigo_tarea', e.target.value.toUpperCase())}
-              placeholder="PM-124"
-              className={`${inputClass} font-mono`}
-            />
+            <label className={labelClass}>Código tarea</label>
+            {tarea ? (
+              <input
+                required
+                value={form.codigo_tarea}
+                onChange={(e) => set('codigo_tarea', e.target.value.toUpperCase())}
+                className={`${inputClass} font-mono`}
+              />
+            ) : (
+              <div className="min-h-11 px-3.5 rounded-xl border border-dashed border-zinc-300 bg-zinc-50 flex items-center text-xs font-mono font-bold text-zinc-500">
+                Autonumérico (PM-•••)
+              </div>
+            )}
           </div>
           <div className="sm:col-span-2">
             <label className={labelClass}>Activo *</label>
