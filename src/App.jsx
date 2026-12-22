@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import AppLayout from './components/layout/AppLayout';
 import ProtectedRoute from './components/layout/ProtectedRoute';
+import GlobalAlertModal from './components/ui/GlobalAlertModal';
 import ModulePlaceholder from './components/ui/ModulePlaceholder';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { WebSocketProvider } from './context/WebSocketContext';
@@ -9,6 +10,7 @@ import LoginPage from './pages/auth/LoginPage';
 import UsuariosPage from './pages/auth/UsuariosPage';
 import DashboardPage from './pages/dashboard/DashboardPage';
 import NotificacionesPage from './pages/notificaciones/NotificacionesPage';
+import OrdenesTrabajoPage from './pages/ordenes_trabajo/OrdenesTrabajoPage';
 import MisTareasPage from './pages/planificacion/MisTareasPage';
 import PlanificacionPage from './pages/planificacion/PlanificacionPage';
 import { getDefaultRouteForRole, ROLES } from './utils/roles';
@@ -26,6 +28,7 @@ export default function App() {
     <BrowserRouter>
       <AuthProvider>
         <WebSocketProvider>
+          <GlobalAlertModal />
           <Routes>
             <Route path="/login" element={<LoginPage />} />
 
@@ -72,17 +75,7 @@ export default function App() {
                   <Route path="/mis-tareas" element={<MisTareasPage />} />
                 </Route>
 
-                <Route
-                  path="/ordenes-trabajo"
-                  element={
-                    <ModulePlaceholder
-                      title="Órdenes de Trabajo y Evidencias"
-                      formatCode="RM-OTC-01"
-                      phaseLabel="Fase 4 Frontend"
-                      description="Ejecución de checklist en campo, captura y compresión de fotografías hacia MinIO y flujo de 3 firmas digitales."
-                    />
-                  }
-                />
+                <Route path="/ordenes-trabajo" element={<OrdenesTrabajoPage />} />
 
                 <Route
                   element={
