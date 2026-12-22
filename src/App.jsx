@@ -9,8 +9,10 @@ import ActivosPage from './pages/activos/ActivosPage';
 import LoginPage from './pages/auth/LoginPage';
 import UsuariosPage from './pages/auth/UsuariosPage';
 import DashboardPage from './pages/dashboard/DashboardPage';
+import BitacoraPage from './pages/bitacora/BitacoraPage';
 import NotificacionesPage from './pages/notificaciones/NotificacionesPage';
 import OrdenesTrabajoPage from './pages/ordenes_trabajo/OrdenesTrabajoPage';
+import ReportesPage from './pages/reportes/ReportesPage';
 import MisTareasPage from './pages/planificacion/MisTareasPage';
 import PlanificacionPage from './pages/planificacion/PlanificacionPage';
 import { getDefaultRouteForRole, ROLES } from './utils/roles';
@@ -84,17 +86,7 @@ export default function App() {
                     />
                   }
                 >
-                  <Route
-                    path="/bitacora"
-                    element={
-                      <ModulePlaceholder
-                        title="Bitácora de Mantenimiento"
-                        formatCode="RM-BTM-01"
-                        phaseLabel="Fase 5 Frontend"
-                        description="Registro rápido de hallazgos y mantenimientos no planificados con fotografías directas y escalamiento a OT."
-                      />
-                    }
-                  />
+                  <Route path="/bitacora" element={<BitacoraPage />} />
                 </Route>
 
                 <Route
@@ -104,17 +96,7 @@ export default function App() {
                     />
                   }
                 >
-                  <Route
-                    path="/reportes"
-                    element={
-                      <ModulePlaceholder
-                        title="Centro de Reportes Oficiales"
-                        formatCode="PDF / EXCEL"
-                        phaseLabel="Fase 6 Frontend"
-                        description="Descarga centralizada de RM-PSM-01, RM-OTC-01 y RM-BTM-01 auditables para control de calidad e inocuidad."
-                      />
-                    }
-                  />
+                  <Route path="/reportes" element={<ReportesPage />} />
                 </Route>
               </Route>
             </Route>
