@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { handleEvidenceImgError } from '../../api/client';
 import {
   ArrowUpRight,
   CheckCircle2,
@@ -434,6 +435,8 @@ export default function BitacoraDetalleModal({
                           <img
                             src={ev.foto_url}
                             alt={ev.observacion || 'Evidencia bitácora'}
+                            referrerPolicy="no-referrer"
+                            onError={handleEvidenceImgError(ev.foto_key)}
                             className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                           />
                         </button>
@@ -500,6 +503,8 @@ export default function BitacoraDetalleModal({
               <img
                 src={lightboxEv.foto_url}
                 alt="Evidencia bitácora"
+                referrerPolicy="no-referrer"
+                onError={handleEvidenceImgError(lightboxEv.foto_key)}
                 className="max-h-[75vh] w-auto object-contain"
               />
             </div>
