@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Layers, Loader2 } from 'lucide-react';
+import { AlertTriangle, Loader2 } from 'lucide-react';
+import { updatePlanMaestroRequest } from '../../api/activos.api';
 import { extractApiError } from '../../api/client';
 import {
   createTareaEnSemanaRequest,
   updateTareaRequest,
 } from '../../api/planificacion.api';
 import Combobox, { MultiCombobox } from '../../components/ui/Combobox';
+import GroupedUnitsPicker from '../../components/ui/GroupedUnitsPicker';
 import Modal from '../../components/ui/Modal';
+import { confirmAppAction, showErrorAlert } from '../../utils/alerts';
 import { FRECUENCIAS, inputClass, labelClass } from '../../utils/activos';
 import { ESTADOS_TAREA, ESTADO_TAREA_LABELS } from '../../utils/planificacion';
 
@@ -20,6 +23,7 @@ export default function TareaFormModal({
   planMaestro = [],
   tecnicos = [],
   onSaved,
+  onPlanMaestroUpdated,
 }) {
   const [modo, setModo] = useState('plan_maestro'); // 'plan_maestro' | 'manual'
   const [planMaestroId, setPlanMaestroId] = useState('');
@@ -36,11 +40,16 @@ export default function TareaFormModal({
   const [responsableIds, setResponsableIds] = useState([]);
 
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
+  const [confirmPmOverride, setConfirmPmOverride] = useState(null);
+
+  const setError = (msg) => {
+    if (msg) showErrorAlert(msg);
+  };
 
   useEffect(() => {
     if (!isOpen) return;
     setError('');
+    setConfirmPmOverride(null);
     if (tarea) {
       setModo(tarea.plan_maestro_id ? 'plan_maestro' : 'manual');
       setPlanMaestroId(tarea.plan_maestro_id || '');
@@ -97,16 +106,37 @@ export default function TareaFormModal({
     [activos]
   );
 
+  const selectedPlanMaestro = useMemo(() => {
+    if (modo !== 'plan_maestro' || !planMaestroId) return null;
+    return (
+      planMaestro.find((p) => String(p.id) === String(planMaestroId)) ||
+      (tarea?.plan_maestro?.id === Number(planMaestroId) ? tarea.plan_maestro : null)
+    );
+  }, [modo, planMaestroId, planMaestro, tarea]);
+
   const tecnicoOptions = useMemo(
     () =>
-      tecnicos.map((t) => ({
-        value: t.id,
-        chip: t.codigo_tecnico ? `${t.codigo_tecnico} · ${t.nombre_completo}` : t.nombre_completo,
-        label: `${t.codigo_tecnico ? `[${t.codigo_tecnico}] ` : ''}${t.nombre_completo}${
-          t.especialidad ? ` (${t.especialidad})` : ''
-        }`,
-        search: `${t.especialidad || ''}`,
-      })),
+      tecnicos.map((t) => {
+        const rolTag =
+          t.rol === 'ADMIN'
+            ? 'Jefe Mtto'
+            : t.rol === 'SUPERADMIN'
+              ? 'Superadmin'
+              : null;
+        const prefix = t.codigo_tecnico
+          ? `${t.codigo_tecnico} · `
+          : rolTag
+            ? `${rolTag} · `
+            : '';
+        return {
+          value: t.id,
+          chip: `${prefix}${t.nombre_completo}`,
+          label: `${prefix}${t.nombre_completo}${
+            t.especialidad ? ` (${t.especialidad})` : ''
+          }`,
+          search: `${t.codigo_tecnico || ''} ${t.nombre_completo} ${t.especialidad || ''} ${rolTag || ''}`,
+        };
+      }),
     [tecnicos]
   );
 
@@ -118,6 +148,66 @@ export default function TareaFormModal({
       setActividad(pm.actividad);
       setTiempoEst(pm.tiempo_estimado_min > 0 ? pm.tiempo_estimado_min : 60);
       setFrecuencia(pm.frecuencia || '');
+    }
+  };
+
+  const executeSave = async (shouldUpdatePmCount = false) => {
+    setSaving(true);
+    setError('');
+    try {
+      if (shouldUpdatePmCount && selectedPlanMaestro) {
+        await updatePlanMaestroRequest(selectedPlanMaestro.id, {
+          numero_tecnicos: responsableIds.length,
+        });
+        onPlanMaestroUpdated?.();
+      }
+
+      const payload = {
+        plan_maestro_id: modo === 'plan_maestro' && planMaestroId ? Number(planMaestroId) : null,
+        activo_id: activoId ? Number(activoId) : null,
+        area_equipo_texto: activoId ? null : areaEquipoTexto.trim() || null,
+        fecha_programada: fechaProgramada,
+        actividad: actividad.trim(),
+        tiempo_estimado_min: Number(tiempoEst) || 60,
+        frecuencia: frecuencia.trim() ? frecuencia.trim().toUpperCase() : null,
+        estado,
+        unidad_ref: unidadRef.trim() || null,
+        cantidad_unidades: cantidadUnidades !== '' ? Number(cantidadUnidades) : null,
+        apoyo_externo: apoyoExterno.trim() || null,
+        responsable_ids: responsableIds.map(Number),
+      };
+
+      if (tarea) {
+        const ok = await confirmAppAction({
+          title: 'Actualizar tarea planificada',
+          message: '¿Confirmas guardar los cambios realizados en esta tarea?',
+          confirmLabel: 'Sí, actualizar',
+          tone: 'primary',
+        });
+        if (!ok) {
+          setSaving(false);
+          return;
+        }
+        await updateTareaRequest(tarea.id, payload);
+        onSaved(
+          shouldUpdatePmCount
+            ? `Tarea actualizada y Plan Maestro ajustado a ${responsableIds.length} técnico(s).`
+            : 'Tarea planificada actualizada y notificada.'
+        );
+      } else {
+        await createTareaEnSemanaRequest(semana.id, payload);
+        onSaved(
+          shouldUpdatePmCount
+            ? `Tarea programada y Plan Maestro actualizado a ${responsableIds.length} técnico(s).`
+            : 'Tarea programada en la semana y notificada en tiempo real.'
+        );
+      }
+      setConfirmPmOverride(null);
+      onClose();
+    } catch (err) {
+      setError(extractApiError(err, 'No se pudo guardar la tarea planificada.'));
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -138,36 +228,21 @@ export default function TareaFormModal({
       return;
     }
 
-    setSaving(true);
-    try {
-      const payload = {
-        plan_maestro_id: modo === 'plan_maestro' && planMaestroId ? Number(planMaestroId) : null,
-        activo_id: activoId ? Number(activoId) : null,
-        area_equipo_texto: activoId ? null : areaEquipoTexto.trim() || null,
-        fecha_programada: fechaProgramada,
-        actividad: actividad.trim(),
-        tiempo_estimado_min: Number(tiempoEst) || 60,
-        frecuencia: frecuencia.trim() ? frecuencia.trim().toUpperCase() : null,
-        estado,
-        unidad_ref: unidadRef.trim() || null,
-        cantidad_unidades: cantidadUnidades !== '' ? Number(cantidadUnidades) : null,
-        apoyo_externo: apoyoExterno.trim() || null,
-        responsable_ids: responsableIds.map(Number),
-      };
-
-      if (tarea) {
-        await updateTareaRequest(tarea.id, payload);
-        onSaved('Tarea planificada actualizada y notificada.');
-      } else {
-        await createTareaEnSemanaRequest(semana.id, payload);
-        onSaved('Tarea programada en la semana y notificada en tiempo real.');
-      }
-      onClose();
-    } catch (err) {
-      setError(extractApiError(err, 'No se pudo guardar la tarea planificada.'));
-    } finally {
-      setSaving(false);
+    const proposedCount = selectedPlanMaestro?.numero_tecnicos || 0;
+    if (
+      selectedPlanMaestro &&
+      proposedCount > 0 &&
+      responsableIds.length > proposedCount
+    ) {
+      setConfirmPmOverride({
+        proposedCount,
+        assignedCount: responsableIds.length,
+        codigoTarea: selectedPlanMaestro.codigo_tarea,
+      });
+      return;
     }
+
+    await executeSave(false);
   };
 
   return (
@@ -183,11 +258,6 @@ export default function TareaFormModal({
       maxWidth="max-w-2xl"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
-        {error && (
-          <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs">
-            {error}
-          </div>
-        )}
 
         {/* Selector de origen */}
         <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-zinc-100">
@@ -253,42 +323,17 @@ export default function TareaFormModal({
           </div>
         )}
 
-        {/* Bloque contextual para activos agrupados (ej. Coches de Secado) */}
+        {/* Selector individual de unidades numeradas para activos agrupados (ej. Coche 1 y 34) */}
         {selectedActivo?.es_grupo && (
-          <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 space-y-2.5">
-            <div className="flex items-center gap-2 text-xs font-extrabold text-amber-900">
-              <Layers className="w-4 h-4 text-amber-700" />
-              <span>
-                Activo Agrupado: {selectedActivo.nombre} ({selectedActivo.cantidad_total} unidades totales)
-              </span>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className={labelClass}>Unidad puntual o lote intervenido</label>
-                <input
-                  type="text"
-                  value={unidadRef}
-                  onChange={(e) => setUnidadRef(e.target.value)}
-                  placeholder="Ej. Coches #01 al #20"
-                  className={inputClass}
-                />
-              </div>
-              <div>
-                <label className={labelClass}>
-                  Cantidad de unidades (máx. {selectedActivo.cantidad_total})
-                </label>
-                <input
-                  type="number"
-                  min={1}
-                  max={selectedActivo.cantidad_total}
-                  value={cantidadUnidades}
-                  onChange={(e) => setCantidadUnidades(e.target.value)}
-                  placeholder="Ej. 20"
-                  className={inputClass}
-                />
-              </div>
-            </div>
-          </div>
+          <GroupedUnitsPicker
+            activo={selectedActivo}
+            unidadRef={unidadRef}
+            cantidadUnidades={cantidadUnidades}
+            onChange={({ unidad_ref: nextRef, cantidad_unidades: nextCnt }) => {
+              setUnidadRef(nextRef);
+              setCantidadUnidades(nextCnt);
+            }}
+          />
         )}
 
         <div>
@@ -338,14 +383,64 @@ export default function TareaFormModal({
         </div>
 
         <div>
-          <label className={labelClass}>Técnicos responsables (N:M — notifica en tiempo real)</label>
+          <div className="flex items-center justify-between gap-2 mb-1">
+            <label className="text-xs font-bold uppercase tracking-wide text-zinc-600">
+              Responsables (Técnicos o Jefe de Mtto — N:M)
+            </label>
+            {selectedPlanMaestro && (
+              <span className="px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-700 text-[11px] font-bold">
+                Propuesto en Plan Maestro: {selectedPlanMaestro.numero_tecnicos || 1} técnico(s)
+              </span>
+            )}
+          </div>
           <MultiCombobox
             options={tecnicoOptions}
             value={responsableIds}
-            onChange={setResponsableIds}
-            placeholder="Buscar y seleccionar uno o varios técnicos..."
+            onChange={(next) => {
+              setResponsableIds(next);
+              setConfirmPmOverride(null);
+            }}
+            placeholder="Buscar por código o nombre (técnicos o jefe de mtto)..."
           />
         </div>
+
+        {confirmPmOverride && (
+          <div className="p-3.5 rounded-xl bg-amber-50 border-2 border-amber-300 text-amber-950 space-y-2.5">
+            <div className="flex items-start gap-2.5">
+              <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+              <div className="text-xs space-y-1">
+                <p className="font-extrabold">
+                  Cantidad de responsables mayor a la del Plan Maestro ({confirmPmOverride.codigoTarea})
+                </p>
+                <p>
+                  Esta tarea estaba propuesta para{' '}
+                  <b>{confirmPmOverride.proposedCount} técnico(s)</b>, pero estás asignando{' '}
+                  <b>{confirmPmOverride.assignedCount}</b>. Si continúas, se guardará la tarea y
+                  se actualizará el Plan Maestro a{' '}
+                  <b>{confirmPmOverride.assignedCount} técnico(s)</b>.
+                </p>
+              </div>
+            </div>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmPmOverride(null)}
+                className="px-3 py-1.5 rounded-lg border border-amber-300 bg-white text-xs font-bold text-amber-900 hover:bg-amber-100"
+              >
+                Revisar asignación
+              </button>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => executeSave(true)}
+                className="px-3.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 disabled:opacity-60"
+              >
+                {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                Confirmar y actualizar Plan Maestro
+              </button>
+            </div>
+          </div>
+        )}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>

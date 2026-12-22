@@ -62,10 +62,9 @@ export default function AppLayout() {
               <BellRing className="w-4 h-4" />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-extrabold text-[#F8B028] uppercase tracking-wide">
-                Alerta en Tiempo Real · Clic para abrir
+              <p className="text-xs font-extrabold text-[#F8B028] truncate">
+                {activeToast.title}
               </p>
-              <p className="text-sm font-semibold truncate mt-0.5">{activeToast.title}</p>
               {activeToast.description && (
                 <p className="text-xs text-zinc-300 line-clamp-2 mt-0.5">
                   {activeToast.description}
