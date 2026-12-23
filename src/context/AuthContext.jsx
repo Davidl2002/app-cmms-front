@@ -14,7 +14,11 @@ export function AuthProvider({ children }) {
       return null;
     }
   });
-  const [isLoading, setIsLoading] = useState(() => Boolean(localStorage.getItem(TOKEN_STORAGE_KEY)));
+  const [isLoading, setIsLoading] = useState(() => {
+    const hasToken = Boolean(localStorage.getItem(TOKEN_STORAGE_KEY));
+    const hasUser = Boolean(localStorage.getItem(USER_STORAGE_KEY));
+    return hasToken && !hasUser;
+  });
 
   const clearSession = useCallback(() => {
     localStorage.removeItem(TOKEN_STORAGE_KEY);
@@ -33,8 +37,10 @@ export function AuthProvider({ children }) {
       const profile = await getMeRequest();
       setUser(profile);
       localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(profile));
-    } catch {
-      clearSession();
+    } catch (err) {
+      if (err?.response?.status === 401) {
+        clearSession();
+      }
     } finally {
       setIsLoading(false);
     }
