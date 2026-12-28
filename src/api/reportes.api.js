@@ -10,7 +10,7 @@ const cleanParams = (params = {}) =>
 export async function downloadPlanificacionReportRequest(anio, numeroSemana, formato = 'pdf') {
   const ext = formato === 'excel' ? 'xlsx' : 'pdf';
   const endpoint = `/reportes/planificacion/${anio}/${numeroSemana}/${formato === 'excel' ? 'excel' : 'pdf'}`;
-  const response = await apiClient.get(endpoint, { responseType: 'blob' });
+  const response = await apiClient.get(endpoint, { responseType: 'blob', timeout: 120000 });
   const blobUrl = window.URL.createObjectURL(new Blob([response.data]));
   const link = document.createElement('a');
   link.href = blobUrl;
@@ -27,6 +27,7 @@ export async function downloadOtLoteReportRequest(otIds = [], formato = 'pdf') {
   const response = await apiClient.get(endpoint, {
     params: { ot_ids: otIds.join(',') },
     responseType: 'blob',
+    timeout: 120000,
   });
   const blobUrl = window.URL.createObjectURL(new Blob([response.data]));
   const link = document.createElement('a');
@@ -49,6 +50,7 @@ export async function downloadTecnicosReportRequest(params = {}, formato = 'pdf'
   const response = await apiClient.get(endpoint, {
     params: cleanParams(params),
     responseType: 'blob',
+    timeout: 120000,
   });
   const blobUrl = window.URL.createObjectURL(new Blob([response.data]));
   const link = document.createElement('a');

@@ -64,7 +64,15 @@ export default function App() {
                 <Route path="/notificaciones" element={<NotificacionesPage />} />
 
                 {/* Vistas preparadas para Fases 2 a 6 */}
-                <Route path="/activos" element={<ActivosPage />} />
+                <Route
+                  element={
+                    <ProtectedRoute
+                      allowedRoles={[ROLES.SUPERADMIN, ROLES.ADMIN, ROLES.TECNICO]}
+                    />
+                  }
+                >
+                  <Route path="/activos" element={<ActivosPage />} />
+                </Route>
 
                 <Route
                   element={<ProtectedRoute allowedRoles={[ROLES.SUPERADMIN, ROLES.ADMIN]} />}
@@ -105,7 +113,7 @@ export default function App() {
                 <Route
                   element={
                     <ProtectedRoute
-                      allowedRoles={[ROLES.SUPERADMIN, ROLES.ADMIN, ROLES.VERIFICADOR]}
+                      allowedRoles={[ROLES.SUPERADMIN, ROLES.ADMIN]}
                     />
                   }
                 >

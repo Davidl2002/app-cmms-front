@@ -56,11 +56,22 @@ apiClient.interceptors.request.use(
 
 apiClient.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error) => {
     const status = error.response?.status;
     const requestUrl = error.config?.url || '';
     const isAuthEndpoint =
       requestUrl.includes('/auth/login') || requestUrl.includes('/auth/token');
+
+    if (error.response?.data instanceof Blob) {
+      try {
+        const text = await error.response.data.text();
+        if (text) {
+          error.response.data = JSON.parse(text);
+        }
+      } catch {
+        // Ignorar si el Blob no contiene JSON válido
+      }
+    }
 
     if (status === 401 && !isAuthEndpoint) {
       localStorage.removeItem(TOKEN_STORAGE_KEY);
@@ -76,7 +87,10 @@ apiClient.interceptors.response.use(
  */
 export function extractApiError(error, fallback = 'Ocurrió un error al comunicarse con el servidor.') {
   if (!error.response) {
-    return 'No se pudo conectar con el servidor API. Verifica que FastAPI esté activo en el puerto 8000.';
+    if (error.code === 'ECONNABORTED' || String(error.message || '').toLowerCase().includes('timeout')) {
+      return 'La solicitud tardó demasiado en responder (tiempo de espera agotado). Intenta nuevamente.';
+    }
+    return `No se pudo conectar con el servidor API (${API_BASE_URL}).`;
   }
   const detail = error.response.data?.detail;
   if (typeof detail === 'string' && detail.trim()) {
@@ -90,6 +104,9 @@ export function extractApiError(error, fallback = 'Ocurrió un error al comunica
         return field ? `${field}: ${msg}` : msg;
       })
       .join(' | ');
+  }
+  if (error.response.status === 404) {
+    return 'Recurso o endpoint no encontrado en el servidor (404). Verifica que el backend esté actualizado.';
   }
   return fallback;
 }

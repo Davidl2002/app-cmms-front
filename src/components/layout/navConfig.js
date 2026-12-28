@@ -46,13 +46,13 @@ export const SIDEBAR_NAV_ITEMS = [
     to: '/activos',
     label: 'Activos y Plan Maestro',
     icon: Cpu,
-    roles: [ROLES.SUPERADMIN, ROLES.ADMIN, ROLES.TECNICO, ROLES.VERIFICADOR],
+    roles: [ROLES.SUPERADMIN, ROLES.ADMIN, ROLES.TECNICO],
   },
   {
     to: '/reportes',
     label: 'Reportes Oficiales',
     icon: FileSpreadsheet,
-    roles: [ROLES.SUPERADMIN, ROLES.ADMIN, ROLES.VERIFICADOR],
+    roles: [ROLES.SUPERADMIN, ROLES.ADMIN],
   },
   {
     to: '/usuarios',
@@ -84,9 +84,8 @@ export function getMobileBottomItems(rol) {
 
   if (rol === ROLES.VERIFICADOR) {
     return [
-      { to: '/dashboard', label: 'Resumen', icon: LayoutDashboard },
+      { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
       { to: '/ordenes-trabajo', label: 'Verificar OTs', icon: ClipboardList },
-      { to: '/reportes', label: 'Reportes', icon: FileSpreadsheet },
       { to: '/notificaciones', label: 'Alertas', icon: Bell, isNotification: true },
     ];
   }
