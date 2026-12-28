@@ -55,10 +55,15 @@ export default function BitacoraPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const [tab, setTab] = useState(user?.rol === 'TECNICO' ? 'mis' : 'todos');
+  const isTechnician = user?.rol === 'TECNICO';
+  const [tab, setTab] = useState(isTechnician ? 'mis' : 'todos');
   const [prioridadFilter, setPrioridadFilter] = useState('');
   const [estadoFilter, setEstadoFilter] = useState('');
   const [tieneOtFilter, setTieneOtFilter] = useState('');
+  const [responsableFilter, setResponsableFilter] = useState('');
+  const [fechaDesdeFilter, setFechaDesdeFilter] = useState('');
+  const [fechaHastaFilter, setFechaHastaFilter] = useState('');
+  const [semanaFilter, setSemanaFilter] = useState('');
   const [q, setQ] = useState('');
   const [page, setPage] = useState(1);
 
@@ -101,17 +106,25 @@ export default function BitacoraPage() {
   const loadBitacora = useCallback(async () => {
     setLoading(true);
     try {
+      const commonParams = {
+        page,
+        page_size: 20,
+        prioridad: prioridadFilter || undefined,
+        estado: estadoFilter || undefined,
+        tiene_ot: tieneOtFilter === '' ? undefined : tieneOtFilter === 'true',
+        fecha_desde: fechaDesdeFilter || undefined,
+        fecha_hasta: fechaHastaFilter || undefined,
+        numero_semana: semanaFilter ? Number(semanaFilter) : undefined,
+        anio: semanaFilter ? new Date().getFullYear() : undefined,
+        q: q.trim() || undefined,
+      };
       let res;
-      if (tab === 'mis') {
-        res = await getMisRegistrosBitacoraRequest({ page, page_size: 20 });
+      if (isTechnician || tab === 'mis') {
+        res = await getMisRegistrosBitacoraRequest(commonParams);
       } else {
         res = await getBitacoraRequest({
-          page,
-          page_size: 20,
-          prioridad: prioridadFilter || undefined,
-          estado: estadoFilter || undefined,
-          tiene_ot: tieneOtFilter === '' ? undefined : tieneOtFilter === 'true',
-          q: q.trim() || undefined,
+          ...commonParams,
+          responsable_id: responsableFilter || undefined,
         });
       }
       setData(res);
@@ -120,7 +133,19 @@ export default function BitacoraPage() {
     } finally {
       setLoading(false);
     }
-  }, [tab, page, prioridadFilter, estadoFilter, tieneOtFilter, q]);
+  }, [
+    isTechnician,
+    tab,
+    page,
+    prioridadFilter,
+    estadoFilter,
+    tieneOtFilter,
+    responsableFilter,
+    fechaDesdeFilter,
+    fechaHastaFilter,
+    semanaFilter,
+    q,
+  ]);
 
   useEffect(() => {
     loadBitacora();
@@ -325,28 +350,34 @@ export default function BitacoraPage() {
 
       {/* Pestañas + selección activa */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex gap-2">
-          {[
-            { id: 'todos', label: 'Toda la Bitácora' },
-            { id: 'mis', label: 'Mis Registros' },
-          ].map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => {
-                setTab(t.id);
-                setPage(1);
-              }}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors ${
-                tab === t.id
-                  ? 'bg-zinc-900 text-[#F8B028] border-zinc-900'
-                  : 'bg-white text-zinc-700 border-zinc-200 hover:bg-zinc-50'
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
+        {!isTechnician ? (
+          <div className="flex gap-2">
+            {[
+              { id: 'todos', label: 'Toda la Bitácora' },
+              { id: 'mis', label: 'Mis Registros' },
+            ].map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => {
+                  setTab(t.id);
+                  setPage(1);
+                }}
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors ${
+                  tab === t.id
+                    ? 'bg-zinc-900 text-[#F8B028] border-zinc-900'
+                    : 'bg-white text-zinc-700 border-zinc-200 hover:bg-zinc-50'
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <span className="px-3 py-1.5 rounded-xl bg-zinc-900 text-[#F8B028] text-xs font-bold">
+            Mis Registros y Tareas
+          </span>
+        )}
 
         {selectedIds.length > 0 && (
           <div className="flex items-center gap-2 text-xs">
@@ -365,8 +396,8 @@ export default function BitacoraPage() {
       </div>
 
       {/* Filtros */}
-      {tab === 'todos' && (
-        <div className="bg-white rounded-2xl border border-zinc-200 p-3.5 grid grid-cols-1 md:grid-cols-5 gap-3">
+      <div className="bg-white rounded-2xl border border-zinc-200 p-3.5 space-y-3">
+        <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
           <div className="md:col-span-2 relative">
             <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-3.5" />
             <input
@@ -404,20 +435,71 @@ export default function BitacoraPage() {
             }}
             placeholder="Estado"
           />
-          <Combobox
-            options={[
-              { value: 'true', label: 'Escalados a OT' },
-              { value: 'false', label: 'Solo Bitácora' },
-            ]}
-            value={tieneOtFilter}
-            onChange={(v) => {
-              setTieneOtFilter(v);
+          {!isTechnician && (
+            <Combobox
+              options={[
+                { value: 'true', label: 'Escalados a OT' },
+                { value: 'false', label: 'Solo Bitácora' },
+              ]}
+              value={tieneOtFilter}
+              onChange={(v) => {
+                setTieneOtFilter(v);
+                setPage(1);
+              }}
+              placeholder="Vínculo OT"
+            />
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+          {!isTechnician && tab === 'todos' && (
+            <Combobox
+              options={tecnicos.map((t) => ({
+                value: String(t.id),
+                label: formatResponsableLabel(t),
+              }))}
+              value={responsableFilter}
+              onChange={(v) => {
+                setResponsableFilter(v);
+                setPage(1);
+              }}
+              placeholder="Filtrar por técnico..."
+            />
+          )}
+          <input
+            type="date"
+            value={fechaDesdeFilter}
+            onChange={(e) => {
+              setFechaDesdeFilter(e.target.value);
               setPage(1);
             }}
-            placeholder="Vínculo OT"
+            title="Desde fecha"
+            className={inputClass}
+          />
+          <input
+            type="date"
+            value={fechaHastaFilter}
+            onChange={(e) => {
+              setFechaHastaFilter(e.target.value);
+              setPage(1);
+            }}
+            title="Hasta fecha"
+            className={inputClass}
+          />
+          <input
+            type="number"
+            min={1}
+            max={53}
+            value={semanaFilter}
+            onChange={(e) => {
+              setSemanaFilter(e.target.value);
+              setPage(1);
+            }}
+            placeholder="Semana (1-53)"
+            className={inputClass}
           />
         </div>
-      )}
+      </div>
 
       {/* Vista tipo tablero (Tabla) */}
       {loading && data.items.length === 0 ? (
@@ -451,7 +533,7 @@ export default function BitacoraPage() {
                   <th className="py-3 px-3 font-bold">Estado / Tiempo</th>
                   <th className="py-3 px-3 font-bold">Responsables</th>
                   <th className="py-3 px-3 font-bold text-center">Fotos</th>
-                  <th className="py-3 px-3 font-bold">OT</th>
+                  {!isTechnician && <th className="py-3 px-3 font-bold">OT</th>}
                   <th className="py-3 px-3 font-bold text-right">Acciones</th>
                 </tr>
               </thead>
@@ -555,20 +637,22 @@ export default function BitacoraPage() {
                           <Camera className="w-3 h-3" /> {reg.total_evidencias}
                         </span>
                       </td>
-                      <td className="py-3 px-3 align-top whitespace-nowrap">
-                        {reg.orden_trabajo ? (
-                          <button
-                            type="button"
-                            onClick={() => navigate(`/ordenes-trabajo?ot_id=${reg.orden_trabajo.id}`)}
-                            className="px-2 py-0.5 rounded bg-zinc-900 text-[#F8B028] text-[11px] font-mono font-bold inline-flex items-center gap-1"
-                          >
-                            {reg.orden_trabajo.codigo_ot}
-                            <ArrowUpRight className="w-3 h-3" />
-                          </button>
-                        ) : (
-                          <span className="text-[11px] text-zinc-400">—</span>
-                        )}
-                      </td>
+                      {!isTechnician && (
+                        <td className="py-3 px-3 align-top whitespace-nowrap">
+                          {reg.orden_trabajo ? (
+                            <button
+                              type="button"
+                              onClick={() => navigate(`/ordenes-trabajo?ot_id=${reg.orden_trabajo.id}`)}
+                              className="px-2 py-0.5 rounded bg-zinc-900 text-[#F8B028] text-[11px] font-mono font-bold inline-flex items-center gap-1"
+                            >
+                              {reg.orden_trabajo.codigo_ot}
+                              <ArrowUpRight className="w-3 h-3" />
+                            </button>
+                          ) : (
+                            <span className="text-[11px] text-zinc-400">—</span>
+                          )}
+                        </td>
+                      )}
                       <td className="py-3 px-3 align-top text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1">
                           {canModifyReg(reg) && reg.estado === 'PENDIENTE' && (
@@ -627,7 +711,7 @@ export default function BitacoraPage() {
                           >
                             <Eye className="w-3.5 h-3.5" /> Abrir
                           </button>
-                          {canModifyReg(reg) && (
+                          {!isTechnician && canModifyReg(reg) && (
                             <button
                               type="button"
                               onClick={() => {

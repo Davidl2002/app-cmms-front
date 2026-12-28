@@ -59,3 +59,11 @@ export async function downloadTecnicosReportRequest(params = {}, formato = 'pdf'
   link.remove();
   window.URL.revokeObjectURL(blobUrl);
 }
+
+
+export async function getDashboardKpisRequest(params = {}) {
+  const { data } = await apiClient.get('/reportes/dashboard-kpis', {
+    params: cleanParams(params),
+  });
+  return data;
+}

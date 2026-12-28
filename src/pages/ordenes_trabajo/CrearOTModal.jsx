@@ -153,7 +153,9 @@ export default function CrearOTModal({
   };
 
   const toggleWholeDay = (dayTasks) => {
-    const dayIds = dayTasks.filter((t) => !assignedOtMap[t.id]).map((t) => t.id);
+    const dayIds = dayTasks
+      .filter((t) => !assignedOtMap[t.id] && t.estado === 'COMPLETADA')
+      .map((t) => t.id);
     if (dayIds.length === 0) return;
     const allSelected = dayIds.every((id) => selectedTareaIds.includes(id));
     if (allSelected) {
@@ -398,12 +400,14 @@ export default function CrearOTModal({
                       <div className="divide-y divide-zinc-100">
                         {dayTasks.map((t) => {
                           const existingOtCode = assignedOtMap[t.id];
+                          const isNotCompleted = t.estado !== 'COMPLETADA';
+                          const isDisabled = Boolean(existingOtCode) || isNotCompleted;
                           const checked = selectedTareaIds.includes(t.id);
                           return (
                             <label
                               key={t.id}
                               className={`flex items-start gap-2.5 px-3 py-2.5 transition-colors ${
-                                existingOtCode
+                                isDisabled
                                   ? 'bg-zinc-100/70 opacity-65 cursor-not-allowed'
                                   : checked
                                     ? 'bg-red-50/60 cursor-pointer'
@@ -412,9 +416,9 @@ export default function CrearOTModal({
                             >
                               <input
                                 type="checkbox"
-                                disabled={Boolean(existingOtCode)}
+                                disabled={isDisabled}
                                 checked={checked}
-                                onChange={() => !existingOtCode && toggleTareaId(t.id)}
+                                onChange={() => !isDisabled && toggleTareaId(t.id)}
                                 className="mt-1 w-4 h-4 accent-[#D91E1E] rounded shrink-0 disabled:opacity-50"
                               />
                               <div className="min-w-0 flex-1 text-xs">
@@ -425,13 +429,36 @@ export default function CrearOTModal({
                                       : t.area_equipo_texto}
                                     {t.unidad_ref ? ` (${t.unidad_ref})` : ''}
                                   </p>
-                                  {existingOtCode && (
+                                  {existingOtCode ? (
                                     <span className="px-2 py-0.5 rounded bg-zinc-900 text-[#F8B028] text-[10px] font-mono font-bold">
                                       Ya en {existingOtCode}
                                     </span>
-                                  )}
+                                  ) : isNotCompleted ? (
+                                    <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-bold">
+                                      {t.estado} (sin completar)
+                                    </span>
+                                  ) : null}
                                 </div>
                                 <p className="text-zinc-600">{t.actividad}</p>
+                                {(t.evidencias_count > 0 || t.evidencia_observacion || t.tiene_firma_tecnico) && (
+                                  <div className="flex items-center gap-1.5 flex-wrap mt-1">
+                                    {t.evidencia_observacion && (
+                                      <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
+                                        Obs. lista
+                                      </span>
+                                    )}
+                                    {t.evidencias_count > 0 && (
+                                      <span className="px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200 text-[10px] font-bold">
+                                        {t.evidencias_count} foto(s)
+                                      </span>
+                                    )}
+                                    {t.tiene_firma_tecnico && (
+                                      <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold">
+                                        Firmada por técnico
+                                      </span>
+                                    )}
+                                  </div>
+                                )}
                                 {t.responsables?.length > 0 && (
                                   <p className="text-[11px] text-zinc-500 mt-0.5">
                                     Asignado a:{' '}
