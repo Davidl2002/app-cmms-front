@@ -56,7 +56,7 @@ export async function getTareasAsignadasEnOtRequest() {
 export async function downloadOtReportRequest(otId, formato = 'pdf', codigoOt = 'OT') {
   const ext = formato === 'excel' ? 'xlsx' : 'pdf';
   const endpoint = formato === 'excel' ? `/reportes/ot/${otId}/excel` : `/reportes/ot/${otId}/pdf`;
-  const response = await apiClient.get(endpoint, { responseType: 'blob' });
+  const response = await apiClient.get(endpoint, { responseType: 'blob', timeout: 120000 });
   const blobUrl = window.URL.createObjectURL(new Blob([response.data]));
   const link = document.createElement('a');
   link.href = blobUrl;
