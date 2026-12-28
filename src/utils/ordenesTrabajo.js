@@ -23,6 +23,13 @@ export const ESTADO_OT_CLASSES = {
 
 export const TIPOS_MANTENIMIENTO = ['PREVENTIVO', 'CORRECTIVO', 'PREDICTIVO'];
 
+export const TIPOS_MANTENIMIENTO_TAREA_OPTIONS = [
+  { value: 'PREVENTIVO', label: 'PREVENTIVO' },
+  { value: 'CORRECTIVO', label: 'CORRECTIVO' },
+  { value: 'TEMPORAL', label: 'TEMPORAL' },
+  { value: 'OTRO', label: 'OTRO' },
+];
+
 export function formatBytes(bytes) {
   if (!bytes || bytes <= 0) return '0 KB';
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;

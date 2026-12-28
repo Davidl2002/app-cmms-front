@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
+  ArrowRightLeft,
   CalendarDays,
   CalendarPlus,
   CheckCircle2,
@@ -10,6 +11,7 @@ import {
   ChevronUp,
   Clock,
   Edit3,
+  History,
   Layers,
   LayoutGrid,
   List,
@@ -17,7 +19,6 @@ import {
   Maximize2,
   Plus,
   RefreshCw,
-  Trash2,
   Users,
 } from 'lucide-react';
 import { getActivosRequest, getPlanMaestroRequest } from '../../api/activos.api';
@@ -25,8 +26,9 @@ import { getTecnicosActivosRequest } from '../../api/auth.api';
 import { extractApiError } from '../../api/client';
 import {
   createSemanaRequest,
-  deleteTareaRequest,
+  getSemanaHistorialRequest,
   getSemanaPorPeriodoRequest,
+  moverTareasSemanaRequest,
   updateSemanaRequest,
 } from '../../api/planificacion.api';
 import Combobox from '../../components/ui/Combobox';
@@ -42,7 +44,19 @@ import {
   getIsoWeekInfo,
   getTodayIso,
 } from '../../utils/planificacion';
+import HorariosSemanaPanel from './HorariosSemanaPanel';
 import TareaFormModal from './TareaFormModal';
+
+const PLANIF_ACCION_LABELS = {
+  SEMANA_CREADA: 'Semana creada',
+  SEMANA_ACTUALIZADA: 'Semana actualizada',
+  TAREA_PROGRAMADA: 'Actividad programada',
+  TAREA_MANUAL_CREADA: 'Actividad manual creada',
+  TAREA_ACTUALIZADA: 'Actividad modificada',
+  ESTADO_CAMBIADO: 'Cambio de estado',
+  TAREA_MOVIDA_SALIDA: 'Reprogramada a otra semana',
+  TAREA_MOVIDA_ENTRADA: 'Recibida de otra semana',
+};
 
 export default function PlanificacionPage() {
   const initialIso = useMemo(() => getIsoWeekInfo(), []);
@@ -78,8 +92,21 @@ export default function PlanificacionPage() {
 
   // Vista expandible por día y por tarea
   const [viewMode, setViewMode] = useState('grid'); // 'grid' | 'expanded'
+  const [activeTab, setActiveTab] = useState('tareas'); // 'tareas' | 'horarios' | 'historial'
   const [focusedDay, setFocusedDay] = useState('ALL'); // 'ALL' | 'YYYY-MM-DD'
   const [expandedTaskIds, setExpandedTaskIds] = useState({});
+
+  // Historial y mover tareas no completadas
+  const [historial, setHistorial] = useState([]);
+  const [loadingHistorial, setLoadingHistorial] = useState(false);
+  const [moverModalTareas, setMoverModalTareas] = useState(null);
+  const [anioDestino, setAnioDestino] = useState(initialIso.anio);
+  const [semanaDestino, setSemanaDestino] = useState(
+    initialIso.numero_semana < 52 ? initialIso.numero_semana + 1 : 1
+  );
+  const [fechaDestino, setFechaDestino] = useState('');
+  const [motivoMover, setMotivoMover] = useState('');
+  const [movingTareas, setMovingTareas] = useState(false);
 
   const toggleExpandTask = (id) =>
     setExpandedTaskIds((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -183,22 +210,56 @@ export default function PlanificacionPage() {
     }
   };
 
-  const handleDeleteTarea = async (t) => {
-    const ok = await confirmAppAction({
-      title: 'Eliminar tarea planificada',
-      message: `¿Seguro que deseas eliminar la tarea "${t.actividad}"?`,
-      confirmLabel: 'Sí, eliminar',
-      tone: 'danger',
-    });
-    if (!ok) return;
+  const computeIsoMonday = (y, w) => {
+    const jan4 = new Date(Date.UTC(Number(y), 0, 4));
+    const day = jan4.getUTCDay() || 7;
+    const mon = new Date(jan4);
+    mon.setUTCDate(jan4.getUTCDate() - day + 1 + (Number(w) - 1) * 7);
+    return mon.toISOString().slice(0, 10);
+  };
+
+  const openMoverModal = (tareasList) => {
+    const nextWeek = numeroSemana < 52 ? numeroSemana + 1 : 1;
+    const nextYear = numeroSemana < 52 ? anio : anio + 1;
+    setAnioDestino(nextYear);
+    setSemanaDestino(nextWeek);
+    setFechaDestino(computeIsoMonday(nextYear, nextWeek));
+    setMotivoMover('');
+    setMoverModalTareas(tareasList);
+  };
+
+  const handleConfirmMover = async (e) => {
+    e.preventDefault();
+    if (!moverModalTareas?.length) return;
+    setMovingTareas(true);
     try {
-      await deleteTareaRequest(t.id);
-      showFeedback('Tarea eliminada de la planificación.');
+      const res = await moverTareasSemanaRequest({
+        tarea_ids: moverModalTareas.map((t) => t.id),
+        anio_destino: Number(anioDestino),
+        numero_semana_destino: Number(semanaDestino),
+        fecha_destino: fechaDestino,
+        motivo: motivoMover.trim() || null,
+      });
+      showFeedback(
+        `${res.movidas} tarea(s) movida(s) a ${res.anio_destino}-S${String(res.numero_semana_destino).padStart(2, '0')} y registradas en auditoría.`
+      );
+      setMoverModalTareas(null);
       loadSemana();
     } catch (err) {
-      setError(extractApiError(err, 'No se pudo eliminar la tarea.'));
+      setError(extractApiError(err, 'No se pudieron mover las tareas a la semana destino.'));
+    } finally {
+      setMovingTareas(false);
     }
   };
+
+  useEffect(() => {
+    if (activeTab !== 'historial' || !semana?.id) return;
+    setLoadingHistorial(true);
+    getSemanaHistorialRequest(semana.id)
+      .then((items) => setHistorial(items || []))
+      .catch(() => setHistorial([]))
+      .finally(() => setLoadingHistorial(false));
+  }, [activeTab, semana?.id]);
 
   const days = useMemo(
     () => (semana ? buildDateRange(semana.fecha_inicio, semana.fecha_fin) : []),
@@ -395,6 +456,17 @@ export default function PlanificacionPage() {
                 >
                   <Edit3 className="w-3.5 h-3.5" /> Observaciones
                 </button>
+                {(semana.tareas || []).some((t) => t.estado !== 'COMPLETADA') && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openMoverModal((semana.tareas || []).filter((t) => t.estado !== 'COMPLETADA'))
+                    }
+                    className="min-h-10.5 px-3.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-xs font-bold text-amber-900 inline-flex items-center gap-1.5"
+                  >
+                    <ArrowRightLeft className="w-3.5 h-3.5" /> Mover no completadas
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => {
@@ -409,7 +481,100 @@ export default function PlanificacionPage() {
               </div>
             </div>
 
-            {viewMode === 'expanded' ? (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="inline-flex rounded-xl border border-zinc-200 bg-white p-1 shadow-xs">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('tareas')}
+                  className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+                    activeTab === 'tareas'
+                      ? 'bg-[#D91E1E] text-white'
+                      : 'text-zinc-600 hover:bg-zinc-100'
+                  }`}
+                >
+                  Tareas de la Semana ({stats.total})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('horarios')}
+                  className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+                    activeTab === 'horarios'
+                      ? 'bg-zinc-900 text-[#F8B028]'
+                      : 'text-zinc-600 hover:bg-zinc-100'
+                  }`}
+                >
+                  Horarios de Técnicos
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('historial')}
+                  className={`px-4 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 transition-colors ${
+                    activeTab === 'historial'
+                      ? 'bg-zinc-900 text-[#F8B028]'
+                      : 'text-zinc-600 hover:bg-zinc-100'
+                  }`}
+                >
+                  <History className="w-3.5 h-3.5" /> Historial de Auditoría
+                </button>
+              </div>
+            </div>
+
+            {activeTab === 'horarios' ? (
+              <HorariosSemanaPanel semana={semana} tecnicos={tecnicos} />
+            ) : activeTab === 'historial' ? (
+              <div className="bg-white rounded-2xl border border-zinc-200 shadow-xs overflow-hidden">
+                <div className="p-4 border-b border-zinc-200 bg-zinc-50/70">
+                  <h3 className="text-sm font-extrabold text-zinc-900 flex items-center gap-2">
+                    <History className="w-4 h-4 text-[#D91E1E]" />
+                    Historial de Auditoría de la Semana
+                  </h3>
+                  <p className="text-xs text-zinc-500">
+                    Registro inmutable de programación, cambios de estado y movimientos entre semanas.
+                  </p>
+                </div>
+                {loadingHistorial ? (
+                  <div className="p-10 flex items-center justify-center gap-2 text-xs text-zinc-500">
+                    <Loader2 className="w-4 h-4 animate-spin text-[#D91E1E]" />
+                    Cargando historial...
+                  </div>
+                ) : historial.length === 0 ? (
+                  <div className="p-10 text-center text-xs text-zinc-500">
+                    No hay eventos de auditoría registrados aún para esta semana.
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse text-xs">
+                      <thead>
+                        <tr className="bg-zinc-900 text-white text-[11px] uppercase">
+                          <th className="py-2.5 px-3 font-bold">Fecha / Hora</th>
+                          <th className="py-2.5 px-3 font-bold">Usuario</th>
+                          <th className="py-2.5 px-3 font-bold">Acción</th>
+                          <th className="py-2.5 px-3 font-bold">Detalle</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-zinc-200">
+                        {historial.map((h) => (
+                          <tr key={h.id} className="hover:bg-zinc-50">
+                            <td className="py-2.5 px-3 font-mono whitespace-nowrap text-zinc-600">
+                              {new Date(h.created_at).toLocaleString('es-EC')}
+                            </td>
+                            <td className="py-2.5 px-3 font-bold text-zinc-900 whitespace-nowrap">
+                              {h.usuario?.nombre_completo || 'Sistema'}
+                            </td>
+                            <td className="py-2.5 px-3 whitespace-nowrap">
+                              <span className="px-2 py-0.5 rounded bg-zinc-100 border border-zinc-200 text-[11px] font-bold text-zinc-800">
+                                {PLANIF_ACCION_LABELS[h.accion] || h.accion}
+                              </span>
+                            </td>
+                            <td className="py-2.5 px-3 text-zinc-700">{h.detalle}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            ) : viewMode === 'expanded' ? (
               <div className="space-y-4">
                 {/* Selector rápido de día */}
                 <div className="flex flex-wrap items-center gap-2">
@@ -594,13 +759,15 @@ export default function PlanificacionPage() {
                                   >
                                     <Edit3 className="w-3.5 h-3.5" /> Editar
                                   </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleDeleteTarea(t)}
-                                    className="px-3 py-2 rounded-xl border border-red-200 text-xs font-bold text-red-700 hover:bg-red-50 inline-flex items-center gap-1.5"
-                                  >
-                                    <Trash2 className="w-3.5 h-3.5" /> Eliminar
-                                  </button>
+                                  {t.estado !== 'COMPLETADA' && (
+                                    <button
+                                      type="button"
+                                      onClick={() => openMoverModal([t])}
+                                      className="px-3 py-2 rounded-xl border border-amber-200 bg-amber-50 text-xs font-bold text-amber-900 hover:bg-amber-100 inline-flex items-center gap-1.5"
+                                    >
+                                      <ArrowRightLeft className="w-3.5 h-3.5" /> Mover semana
+                                    </button>
+                                  )}
                                 </div>
                               </div>
                             ))}
@@ -801,14 +968,16 @@ export default function PlanificacionPage() {
                                 >
                                   <Edit3 className="w-3.5 h-3.5" />
                                 </button>
-                                <button
-                                  type="button"
-                                  onClick={() => handleDeleteTarea(t)}
-                                  className="p-1.5 rounded-lg text-zinc-400 hover:text-red-700 hover:bg-red-50"
-                                  title="Eliminar tarea"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
+                                {t.estado !== 'COMPLETADA' && (
+                                  <button
+                                    type="button"
+                                    onClick={() => openMoverModal([t])}
+                                    className="p-1.5 rounded-lg text-amber-700 hover:bg-amber-50"
+                                    title="Mover a otra semana"
+                                  >
+                                    <ArrowRightLeft className="w-3.5 h-3.5" />
+                                  </button>
+                                )}
                               </div>
                             </div>
                           </div>
@@ -878,6 +1047,95 @@ export default function PlanificacionPage() {
             >
               {savingSemana && <Loader2 className="w-4 h-4 animate-spin" />}
               {semana ? 'Guardar' : 'Crear Semana'}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Modal Mover Tareas a Otra Semana */}
+      <Modal
+        isOpen={Boolean(moverModalTareas)}
+        onClose={() => setMoverModalTareas(null)}
+        title="Mover Actividades a Otra Semana"
+        subtitle={
+          moverModalTareas
+            ? `${moverModalTareas.length} actividad(es) seleccionada(s) • Se registrará en auditoría`
+            : ''
+        }
+        maxWidth="max-w-lg"
+      >
+        <form onSubmit={handleConfirmMover} className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label className={labelClass}>Año destino *</label>
+              <input
+                type="number"
+                min={2020}
+                max={2100}
+                required
+                value={anioDestino}
+                onChange={(e) => {
+                  const y = Number(e.target.value);
+                  setAnioDestino(y);
+                  setFechaDestino(computeIsoMonday(y, semanaDestino));
+                }}
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label className={labelClass}>Semana destino *</label>
+              <input
+                type="number"
+                min={1}
+                max={53}
+                required
+                value={semanaDestino}
+                onChange={(e) => {
+                  const w = Number(e.target.value);
+                  setSemanaDestino(w);
+                  setFechaDestino(computeIsoMonday(anioDestino, w));
+                }}
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label className={labelClass}>Fecha destino *</label>
+              <input
+                type="date"
+                required
+                value={fechaDestino}
+                onChange={(e) => setFechaDestino(e.target.value)}
+                className={inputClass}
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className={labelClass}>Motivo de reprogramación (auditoría)</label>
+            <textarea
+              rows={2}
+              value={motivoMover}
+              onChange={(e) => setMotivoMover(e.target.value)}
+              placeholder="Ej. Falta de repuesto / prioridad producción..."
+              className={`${inputClass} py-2`}
+            />
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2 border-t border-zinc-200">
+            <button
+              type="button"
+              onClick={() => setMoverModalTareas(null)}
+              className="min-h-10 px-4 rounded-xl border border-zinc-300 text-sm font-semibold text-zinc-700"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              disabled={movingTareas}
+              className="min-h-10 px-5 rounded-xl bg-[#D91E1E] hover:bg-[#b91818] text-white text-sm font-bold inline-flex items-center gap-2 disabled:opacity-50"
+            >
+              {movingTareas && <Loader2 className="w-4 h-4 animate-spin" />}
+              Mover y Registrar
             </button>
           </div>
         </form>

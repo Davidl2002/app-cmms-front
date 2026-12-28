@@ -251,37 +251,39 @@ export default function BitacoraDetalleModal({
                   </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
-                  {registro.orden_trabajo ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onClose();
-                        navigate(`/ordenes-trabajo?ot_id=${registro.orden_trabajo.id}`);
-                      }}
-                      className="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-[#F8B028] text-xs font-bold inline-flex items-center gap-1.5"
-                    >
-                      Ver {registro.orden_trabajo.codigo_ot}
-                      <ArrowUpRight className="w-3.5 h-3.5" />
-                    </button>
-                  ) : (
-                    canEscalate && (
+                {user?.rol !== 'TECNICO' && (
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    {registro.orden_trabajo ? (
                       <button
                         type="button"
-                        disabled={busyAction === 'escalar'}
-                        onClick={handleEscalarOT}
-                        className="px-3.5 py-2 rounded-xl bg-[#D91E1E] hover:bg-[#b91818] text-white text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-60"
+                        onClick={() => {
+                          onClose();
+                          navigate(`/ordenes-trabajo?ot_id=${registro.orden_trabajo.id}`);
+                        }}
+                        className="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-[#F8B028] text-xs font-bold inline-flex items-center gap-1.5"
                       >
-                        {busyAction === 'escalar' ? (
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        ) : (
-                          <ClipboardPlus className="w-3.5 h-3.5" />
-                        )}
-                        Escalar a OT Formal
+                        Ver {registro.orden_trabajo.codigo_ot}
+                        <ArrowUpRight className="w-3.5 h-3.5" />
                       </button>
-                    )
-                  )}
-                </div>
+                    ) : (
+                      canEscalate && (
+                        <button
+                          type="button"
+                          disabled={busyAction === 'escalar'}
+                          onClick={handleEscalarOT}
+                          className="px-3.5 py-2 rounded-xl bg-[#D91E1E] hover:bg-[#b91818] text-white text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-60"
+                        >
+                          {busyAction === 'escalar' ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <ClipboardPlus className="w-3.5 h-3.5" />
+                          )}
+                          Escalar a OT Formal
+                        </button>
+                      )
+                    )}
+                  </div>
+                )}
               </div>
 
               {/* Controles de temporizador */}

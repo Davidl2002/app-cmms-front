@@ -182,13 +182,15 @@ export default function OTDetalleModal({
     ot &&
     currentUser &&
     ['ABIERTA', 'EN_PROCESO'].includes(ot.estado) &&
+    !ot.firma_realizado_img &&
     (currentUser.rol === 'TECNICO' || isAssignedToOt);
 
   const canApproveAdmin =
     ot &&
     currentUser &&
-    currentUser.rol === 'ADMIN' &&
-    ot.estado === 'PENDIENTE_APROBACION' &&
+    ['ADMIN', 'SUPERADMIN'].includes(currentUser.rol) &&
+    (ot.estado === 'PENDIENTE_APROBACION' ||
+      (ot.estado === 'EN_PROCESO' && Boolean(ot.firma_realizado_img))) &&
     !ot.aprobado_por_id;
 
   const canVerifyQuality =
@@ -213,7 +215,9 @@ export default function OTDetalleModal({
         getPlanificacionTareasRangeRequest({}),
         getTareasAsignadasEnOtRequest().catch(() => ({})),
       ]);
-      const free = (tasks || []).filter((t) => !assignedMap[t.id]);
+      const free = (tasks || []).filter(
+        (t) => !assignedMap[t.id] && t.estado === 'COMPLETADA'
+      );
       setAvailablePlanTasks(free);
     } catch {
       setAvailablePlanTasks([]);
@@ -1218,7 +1222,7 @@ export default function OTDetalleModal({
                   {/* Firma 1: Técnico */}
                   <div
                     className={`p-3 rounded-xl border space-y-1.5 ${
-                      ot.estado !== 'ABIERTA' && ot.estado !== 'EN_PROCESO'
+                      ot.firma_realizado_img || (ot.estado !== 'ABIERTA' && ot.estado !== 'EN_PROCESO')
                         ? 'bg-emerald-50 border-emerald-200'
                         : 'bg-white border-zinc-200'
                     }`}
@@ -1226,13 +1230,24 @@ export default function OTDetalleModal({
                     <p className="text-[11px] font-extrabold uppercase text-zinc-500">
                       1. Firma Técnico Ejecutor
                     </p>
+                    {ot.firma_realizado_img && (
+                      <div className="bg-white border border-emerald-200 rounded-lg p-1.5 flex items-center justify-center h-14">
+                        <img
+                          src={ot.firma_realizado_img}
+                          alt="Firma técnico"
+                          className="max-h-12 object-contain"
+                        />
+                      </div>
+                    )}
                     <p className="text-xs font-bold text-zinc-900">
                       {ot.realizado_por ? formatResponsableLabel(ot.realizado_por) : 'Pendiente'}
                     </p>
                     <p className="text-[11px] text-zinc-500">
                       {ot.fecha_fin
                         ? `Firmada: ${new Date(ot.fecha_fin).toLocaleString()}`
-                        : 'En ejecución'}
+                        : ot.firma_realizado_img
+                          ? 'Firmada en tarea'
+                          : 'En ejecución'}
                     </p>
                   </div>
 
@@ -1247,6 +1262,15 @@ export default function OTDetalleModal({
                     <p className="text-[11px] font-extrabold uppercase text-zinc-500">
                       2. Firma Jefe Mantenimiento
                     </p>
+                    {ot.firma_aprobado_img && (
+                      <div className="bg-white border border-emerald-200 rounded-lg p-1.5 flex items-center justify-center h-14">
+                        <img
+                          src={ot.firma_aprobado_img}
+                          alt="Firma jefe"
+                          className="max-h-12 object-contain"
+                        />
+                      </div>
+                    )}
                     <p className="text-xs font-bold text-zinc-900">
                       {ot.aprobado_por ? ot.aprobado_por.nombre_completo : 'Pendiente de firma'}
                     </p>
@@ -1268,6 +1292,15 @@ export default function OTDetalleModal({
                     <p className="text-[11px] font-extrabold uppercase text-zinc-500">
                       3. Firma Verificador Calidad
                     </p>
+                    {ot.firma_verificado_img && (
+                      <div className="bg-white border border-emerald-200 rounded-lg p-1.5 flex items-center justify-center h-14">
+                        <img
+                          src={ot.firma_verificado_img}
+                          alt="Firma verificador"
+                          className="max-h-12 object-contain"
+                        />
+                      </div>
+                    )}
                     <p className="text-xs font-bold text-zinc-900">
                       {ot.verificado_por
                         ? ot.verificado_por.nombre_completo

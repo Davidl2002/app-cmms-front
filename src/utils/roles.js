@@ -27,9 +27,6 @@ export const ESPECIALIDADES_SUGERIDAS = [
   'REFRIGERACION',
 ];
 
-export function getDefaultRouteForRole(rol) {
-  if (rol === ROLES.TECNICO) {
-    return '/mis-tareas';
-  }
+export function getDefaultRouteForRole() {
   return '/dashboard';
 }
