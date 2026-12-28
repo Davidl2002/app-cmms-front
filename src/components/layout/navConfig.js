@@ -14,9 +14,9 @@ import { ROLES } from '../../utils/roles';
 export const SIDEBAR_NAV_ITEMS = [
   {
     to: '/dashboard',
-    label: 'Resumen Operativo',
+    label: 'Dashboard',
     icon: LayoutDashboard,
-    roles: [ROLES.SUPERADMIN, ROLES.ADMIN, ROLES.VERIFICADOR],
+    roles: [ROLES.SUPERADMIN, ROLES.ADMIN, ROLES.VERIFICADOR, ROLES.TECNICO],
   },
   {
     to: '/mis-tareas',
@@ -34,7 +34,7 @@ export const SIDEBAR_NAV_ITEMS = [
     to: '/ordenes-trabajo',
     label: 'Órdenes de Trabajo',
     icon: ClipboardList,
-    roles: [ROLES.SUPERADMIN, ROLES.ADMIN, ROLES.TECNICO, ROLES.VERIFICADOR],
+    roles: [ROLES.SUPERADMIN, ROLES.ADMIN, ROLES.VERIFICADOR],
   },
   {
     to: '/bitacora',
@@ -75,8 +75,8 @@ export const SIDEBAR_NAV_ITEMS = [
 export function getMobileBottomItems(rol) {
   if (rol === ROLES.TECNICO) {
     return [
+      { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
       { to: '/mis-tareas', label: 'Mis Tareas', icon: CheckSquare },
-      { to: '/ordenes-trabajo', label: 'OTs', icon: ClipboardList },
       { to: '/bitacora', label: 'Bitácora', icon: BookOpen },
       { to: '/notificaciones', label: 'Alertas', icon: Bell, isNotification: true },
     ];

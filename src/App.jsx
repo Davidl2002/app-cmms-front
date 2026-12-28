@@ -39,11 +39,16 @@ export default function App() {
               <Route element={<AppLayout />}>
                 <Route index element={<HomeRedirect />} />
 
-                {/* Resumen Operativo */}
+                {/* Dashboard KPIs */}
                 <Route
                   element={
                     <ProtectedRoute
-                      allowedRoles={[ROLES.SUPERADMIN, ROLES.ADMIN, ROLES.VERIFICADOR]}
+                      allowedRoles={[
+                        ROLES.SUPERADMIN,
+                        ROLES.ADMIN,
+                        ROLES.VERIFICADOR,
+                        ROLES.TECNICO,
+                      ]}
                     />
                   }
                 >
@@ -77,7 +82,15 @@ export default function App() {
                   <Route path="/mis-tareas" element={<MisTareasPage />} />
                 </Route>
 
-                <Route path="/ordenes-trabajo" element={<OrdenesTrabajoPage />} />
+                <Route
+                  element={
+                    <ProtectedRoute
+                      allowedRoles={[ROLES.SUPERADMIN, ROLES.ADMIN, ROLES.VERIFICADOR]}
+                    />
+                  }
+                >
+                  <Route path="/ordenes-trabajo" element={<OrdenesTrabajoPage />} />
+                </Route>
 
                 <Route
                   element={

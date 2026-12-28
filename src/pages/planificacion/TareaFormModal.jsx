@@ -4,6 +4,7 @@ import { updatePlanMaestroRequest } from '../../api/activos.api';
 import { extractApiError } from '../../api/client';
 import {
   createTareaEnSemanaRequest,
+  getHorariosTecnicosRequest,
   updateTareaRequest,
 } from '../../api/planificacion.api';
 import Combobox, { MultiCombobox } from '../../components/ui/Combobox';
@@ -11,6 +12,8 @@ import GroupedUnitsPicker from '../../components/ui/GroupedUnitsPicker';
 import Modal from '../../components/ui/Modal';
 import { confirmAppAction, showErrorAlert } from '../../utils/alerts';
 import { FRECUENCIAS, inputClass, labelClass } from '../../utils/activos';
+import { PRIORIDADES, PRIORIDAD_LABELS } from '../../utils/bitacora';
+import { TIPOS_MANTENIMIENTO_TAREA_OPTIONS } from '../../utils/ordenesTrabajo';
 import { ESTADOS_TAREA, ESTADO_TAREA_LABELS } from '../../utils/planificacion';
 
 export default function TareaFormModal({
@@ -32,7 +35,11 @@ export default function TareaFormModal({
   const [fechaProgramada, setFechaProgramada] = useState('');
   const [actividad, setActividad] = useState('');
   const [tiempoEst, setTiempoEst] = useState(60);
+  const [horaInicio, setHoraInicio] = useState('');
+  const [horaFin, setHoraFin] = useState('');
   const [frecuencia, setFrecuencia] = useState('');
+  const [tipoMantenimiento, setTipoMantenimiento] = useState('PREVENTIVO');
+  const [prioridad, setPrioridad] = useState('MEDIA');
   const [estado, setEstado] = useState('PENDIENTE');
   const [unidadRef, setUnidadRef] = useState('');
   const [cantidadUnidades, setCantidadUnidades] = useState('');
@@ -41,6 +48,7 @@ export default function TareaFormModal({
 
   const [saving, setSaving] = useState(false);
   const [confirmPmOverride, setConfirmPmOverride] = useState(null);
+  const [restingUserIds, setRestingUserIds] = useState(() => new Set());
 
   const setError = (msg) => {
     if (msg) showErrorAlert(msg);
@@ -58,7 +66,11 @@ export default function TareaFormModal({
       setFechaProgramada(tarea.fecha_programada || semana?.fecha_inicio || '');
       setActividad(tarea.actividad || '');
       setTiempoEst(tarea.tiempo_estimado_min ?? 60);
+      setHoraInicio(tarea.hora_inicio ? String(tarea.hora_inicio).slice(0, 5) : '');
+      setHoraFin(tarea.hora_fin ? String(tarea.hora_fin).slice(0, 5) : '');
       setFrecuencia(tarea.frecuencia || '');
+      setTipoMantenimiento(tarea.tipo_mantenimiento || 'PREVENTIVO');
+      setPrioridad(tarea.prioridad || 'MEDIA');
       setEstado(tarea.estado || 'PENDIENTE');
       setUnidadRef(tarea.unidad_ref || '');
       setCantidadUnidades(tarea.cantidad_unidades ?? '');
@@ -72,7 +84,11 @@ export default function TareaFormModal({
       setFechaProgramada(defaultFecha || semana?.fecha_inicio || '');
       setActividad('');
       setTiempoEst(60);
+      setHoraInicio('');
+      setHoraFin('');
       setFrecuencia('');
+      setTipoMantenimiento('PREVENTIVO');
+      setPrioridad('MEDIA');
       setEstado('PENDIENTE');
       setUnidadRef('');
       setCantidadUnidades('');
@@ -80,6 +96,31 @@ export default function TareaFormModal({
       setResponsableIds([]);
     }
   }, [isOpen, tarea, defaultFecha, semana]);
+
+  useEffect(() => {
+    if (!isOpen || !fechaProgramada) {
+      setRestingUserIds(new Set());
+      return;
+    }
+    let cancelled = false;
+    getHorariosTecnicosRequest({
+      fecha_desde: fechaProgramada,
+      fecha_hasta: fechaProgramada,
+    })
+      .then((list) => {
+        if (cancelled) return;
+        const ids = new Set(
+          (list || []).filter((h) => h.es_descanso).map((h) => Number(h.usuario_id))
+        );
+        setRestingUserIds(ids);
+      })
+      .catch(() => {
+        if (!cancelled) setRestingUserIds(new Set());
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, fechaProgramada]);
 
   const selectedActivo = useMemo(
     () => activos.find((a) => String(a.id) === String(activoId)) || null,
@@ -128,16 +169,17 @@ export default function TareaFormModal({
           : rolTag
             ? `${rolTag} · `
             : '';
+        const isResting = restingUserIds.has(Number(t.id));
         return {
           value: t.id,
-          chip: `${prefix}${t.nombre_completo}`,
+          chip: `${prefix}${t.nombre_completo}${isResting ? ' (DESCANSO)' : ''}`,
           label: `${prefix}${t.nombre_completo}${
             t.especialidad ? ` (${t.especialidad})` : ''
-          }`,
+          }${isResting ? ' — EN DESCANSO' : ''}`,
           search: `${t.codigo_tecnico || ''} ${t.nombre_completo} ${t.especialidad || ''} ${rolTag || ''}`,
         };
       }),
-    [tecnicos]
+    [tecnicos, restingUserIds]
   );
 
   const handleSelectPlanMaestro = (pmId) => {
@@ -148,6 +190,7 @@ export default function TareaFormModal({
       setActividad(pm.actividad);
       setTiempoEst(pm.tiempo_estimado_min > 0 ? pm.tiempo_estimado_min : 60);
       setFrecuencia(pm.frecuencia || '');
+      if (pm.tipo_mantenimiento) setTipoMantenimiento(pm.tipo_mantenimiento);
     }
   };
 
@@ -169,7 +212,11 @@ export default function TareaFormModal({
         fecha_programada: fechaProgramada,
         actividad: actividad.trim(),
         tiempo_estimado_min: Number(tiempoEst) || 60,
+        hora_inicio: horaInicio ? `${horaInicio}:00` : null,
+        hora_fin: horaFin ? `${horaFin}:00` : null,
         frecuencia: frecuencia.trim() ? frecuencia.trim().toUpperCase() : null,
+        tipo_mantenimiento: tipoMantenimiento || 'PREVENTIVO',
+        prioridad: prioridad || 'MEDIA',
         estado,
         unidad_ref: unidadRef.trim() || null,
         cantidad_unidades: cantidadUnidades !== '' ? Number(cantidadUnidades) : null,
@@ -225,6 +272,15 @@ export default function TareaFormModal({
     }
     if (!actividad.trim() || actividad.trim().length < 3) {
       setError('Describe la actividad a ejecutar (mínimo 3 caracteres).');
+      return;
+    }
+
+    const restingSelected = responsableIds.filter((id) => restingUserIds.has(Number(id)));
+    if (restingSelected.length > 0) {
+      const names = restingSelected
+        .map((id) => tecnicos.find((t) => Number(t.id) === Number(id))?.nombre_completo || `ID ${id}`)
+        .join(', ');
+      setError(`No puedes asignar tareas en su día de descanso a: ${names}.`);
       return;
     }
 
@@ -372,12 +428,51 @@ export default function TareaFormModal({
             />
           </div>
           <div>
+            <label className={labelClass}>Hora inicio (opcional)</label>
+            <input
+              type="time"
+              value={horaInicio}
+              onChange={(e) => setHoraInicio(e.target.value)}
+              className={inputClass}
+            />
+          </div>
+          <div>
+            <label className={labelClass}>Hora fin (opcional)</label>
+            <input
+              type="time"
+              value={horaFin}
+              onChange={(e) => setHoraFin(e.target.value)}
+              className={inputClass}
+            />
+          </div>
+          <div>
             <label className={labelClass}>Frecuencia</label>
             <Combobox
               options={FRECUENCIAS.map((f) => ({ value: f, label: f }))}
               value={frecuencia}
               onChange={(v) => setFrecuencia(v)}
               placeholder="Opcional..."
+            />
+          </div>
+          <div>
+            <label className={labelClass}>Tipo de mantenimiento *</label>
+            <Combobox
+              options={TIPOS_MANTENIMIENTO_TAREA_OPTIONS}
+              value={tipoMantenimiento}
+              onChange={(v) => setTipoMantenimiento(v || 'PREVENTIVO')}
+              placeholder="Tipo..."
+            />
+          </div>
+          <div>
+            <label className={labelClass}>Prioridad *</label>
+            <Combobox
+              options={PRIORIDADES.map((p) => ({
+                value: p,
+                label: PRIORIDAD_LABELS[p] || p,
+              }))}
+              value={prioridad}
+              onChange={(v) => setPrioridad(v || 'MEDIA')}
+              placeholder="Prioridad..."
             />
           </div>
         </div>

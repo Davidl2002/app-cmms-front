@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
-  ArrowRight,
   Calendar,
+  Camera,
   CheckCircle2,
   ClipboardCheck,
   Clock,
@@ -11,18 +10,23 @@ import {
   Loader2,
   Pause,
   Play,
+  Plus,
   RefreshCw,
   Timer,
   Users,
 } from 'lucide-react';
+import CrearTareaManualModal from './CrearTareaManualModal';
+import TareaEvidenciasModal from './TareaEvidenciasModal';
 import { extractApiError } from '../../api/client';
 import {
+  getHorariosTecnicosRequest,
   getMisTareasRequest,
   pausarTareaRequest,
   reanudarTareaRequest,
   updateTareaEstadoRequest,
 } from '../../api/planificacion.api';
 import Combobox from '../../components/ui/Combobox';
+import { showErrorAlert } from '../../utils/alerts';
 import {
   ESTADOS_TAREA,
   ESTADO_TAREA_CLASSES,
@@ -36,12 +40,14 @@ import {
 } from '../../utils/planificacion';
 
 export default function MisTareasPage() {
-  const navigate = useNavigate();
   const initialIso = useMemo(() => getIsoWeekInfo(), []);
+  const [evidenciasTarea, setEvidenciasTarea] = useState(null);
+  const [showCreateManual, setShowCreateManual] = useState(false);
 
   const [scope, setScope] = useState('semana'); // 'hoy' | 'semana' | 'todas'
   const [estadoFilter, setEstadoFilter] = useState('');
   const [tareas, setTareas] = useState([]);
+  const [horarios, setHorarios] = useState([]);
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState(null);
   const [error, setError] = useState('');
@@ -66,6 +72,10 @@ export default function MisTareasPage() {
       }
       const data = await getMisTareasRequest(params);
       setTareas(data || []);
+      const horariosRes = await getHorariosTecnicosRequest({
+        fecha_desde: scope === 'hoy' ? todayIso : undefined,
+      }).catch(() => []);
+      setHorarios(horariosRes || []);
     } catch (err) {
       setError(extractApiError(err, 'No se pudieron cargar tus tareas asignadas.'));
     } finally {
@@ -103,6 +113,17 @@ export default function MisTareasPage() {
   }, [hasRunningTask]);
 
   const handleChangeEstado = async (tarea, nuevoEstado) => {
+    if (
+      nuevoEstado === 'COMPLETADA' &&
+      (!tarea.evidencia_observacion?.trim() || !(tarea.evidencias_count > 0))
+    ) {
+      showErrorAlert(
+        'Para marcar la tarea como completada debes registrar la observación y subir al menos una foto en Evidencias.'
+      );
+      setEvidenciasTarea(tarea);
+      return;
+    }
+
     setUpdatingId(tarea.id);
     setError('');
     try {
@@ -111,7 +132,9 @@ export default function MisTareasPage() {
       setTimeout(() => setFeedback(''), 3500);
       loadTareas();
     } catch (err) {
-      setError(extractApiError(err, 'No se pudo actualizar el estado de la tarea.'));
+      const msg = extractApiError(err, 'No se pudo actualizar el estado de la tarea.');
+      setError(msg);
+      showErrorAlert(msg);
     } finally {
       setUpdatingId(null);
     }
@@ -170,15 +193,57 @@ export default function MisTareasPage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={loadTareas}
-          className="self-start sm:self-auto min-h-10 px-3.5 rounded-xl border border-zinc-300 bg-white hover:bg-zinc-50 text-xs font-bold text-zinc-700 inline-flex items-center gap-1.5"
-        >
-          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-          Actualizar
-        </button>
+        <div className="flex items-center gap-2 flex-wrap">
+          <button
+            type="button"
+            onClick={() => setShowCreateManual(true)}
+            className="min-h-10 px-3.5 rounded-xl bg-[#D91E1E] hover:bg-[#b91818] text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-xs"
+          >
+            <Plus className="w-4 h-4" />
+            Nueva Actividad
+          </button>
+          <button
+            type="button"
+            onClick={loadTareas}
+            className="min-h-10 px-3.5 rounded-xl border border-zinc-300 bg-white hover:bg-zinc-50 text-xs font-bold text-zinc-700 inline-flex items-center gap-1.5"
+          >
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            Actualizar
+          </button>
+        </div>
       </div>
+
+      {/* Mi Horario de Trabajo */}
+      {horarios.length > 0 && (
+        <div className="bg-white p-3.5 rounded-2xl border border-zinc-200 shadow-xs space-y-2">
+          <p className="text-xs font-extrabold uppercase tracking-wide text-zinc-500 flex items-center gap-1.5">
+            <Calendar className="w-3.5 h-3.5 text-[#D91E1E]" />
+            Mi Horario de Trabajo Asignado
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {horarios.slice(0, 7).map((h) => {
+              const { dayName, dayLabel } = formatShortDay(h.fecha);
+              return (
+                <div
+                  key={h.id}
+                  className={`px-3 py-1.5 rounded-xl border text-xs ${
+                    h.es_descanso
+                      ? 'bg-zinc-100 border-zinc-200 text-zinc-600'
+                      : 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                  }`}
+                >
+                  <span className="font-bold">
+                    {dayName} {dayLabel}:
+                  </span>{' '}
+                  {h.es_descanso
+                    ? 'Descanso'
+                    : `${String(h.hora_inicio || '').slice(0, 5)} - ${String(h.hora_fin || '').slice(0, 5)}`}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Filtros rápidos táctiles */}
       <div className="bg-white p-3.5 rounded-2xl border border-zinc-200 shadow-xs flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
@@ -317,6 +382,11 @@ export default function MisTareasPage() {
                                 <Clock className="w-3.5 h-3.5 text-[#D91E1E]" />
                                 Est. {t.tiempo_estimado_min}m
                               </span>
+                              {t.hora_inicio && t.hora_fin && (
+                                <span className="px-2 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200 font-mono text-[11px]">
+                                  {String(t.hora_inicio).slice(0, 5)}-{String(t.hora_fin).slice(0, 5)}
+                                </span>
+                              )}
                               {t.plan_maestro?.codigo_tarea && (
                                 <span className="px-2 py-0.5 rounded bg-zinc-900 text-[#F8B028] font-mono text-[11px]">
                                   {t.plan_maestro.codigo_tarea}
@@ -439,11 +509,23 @@ export default function MisTareasPage() {
 
                           <button
                             type="button"
-                            onClick={() => navigate(`/ordenes-trabajo?planificacion_tarea_id=${t.id}`)}
+                            onClick={() => {
+                              if (t.estado !== 'EN_PROCESO' && t.estado !== 'COMPLETADA') {
+                                showErrorAlert(
+                                  'Debes iniciar la tarea primero antes de subir o registrar evidencias.'
+                                );
+                                return;
+                              }
+                              setEvidenciasTarea(t);
+                            }}
                             className="flex-1 min-h-11 px-3 rounded-xl bg-[#D91E1E] hover:bg-[#b91818] text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5"
                           >
-                            <span>Abrir OT</span>
-                            <ArrowRight className="w-4 h-4" />
+                            <Camera className="w-4 h-4" />
+                            <span>
+                              Evidencias
+                              {t.evidencias_count > 0 ? ` (${t.evidencias_count})` : ''}
+                            </span>
+                            {t.tiene_firma_tecnico && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-300" />}
                           </button>
                         </div>
                       </div>
@@ -455,6 +537,19 @@ export default function MisTareasPage() {
           })}
         </div>
       )}
+
+      <TareaEvidenciasModal
+        isOpen={Boolean(evidenciasTarea)}
+        onClose={() => setEvidenciasTarea(null)}
+        tarea={evidenciasTarea}
+        onSaved={loadTareas}
+      />
+
+      <CrearTareaManualModal
+        isOpen={showCreateManual}
+        onClose={() => setShowCreateManual(false)}
+        onCreated={loadTareas}
+      />
     </div>
   );
 }
