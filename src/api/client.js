@@ -6,8 +6,19 @@ export const USER_STORAGE_KEY = 'cmms_andes_user';
 export const API_BASE_URL =
   import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1';
 
+function deriveWsUrl(apiUrl) {
+  try {
+    const u = new URL(apiUrl);
+    const wsProto = u.protocol === 'https:' ? 'wss:' : 'ws:';
+    const basePath = u.pathname.replace(/\/+$/, '');
+    return `${wsProto}//${u.host}${basePath}/ws`;
+  } catch {
+    return 'ws://localhost:8000/api/v1/ws';
+  }
+}
+
 export const WS_BASE_URL =
-  import.meta.env.VITE_WS_URL || 'ws://localhost:8000/api/v1/ws';
+  import.meta.env.VITE_WS_URL || deriveWsUrl(API_BASE_URL);
 
 export function getStorageFallbackUrl(fotoKey) {
   if (!fotoKey) return '';
