@@ -251,7 +251,7 @@ export default function BitacoraDetalleModal({
                   </p>
                 </div>
 
-                {user?.rol !== 'TECNICO' && (
+                {currentUser?.rol !== 'TECNICO' && (
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
                     {registro.orden_trabajo ? (
                       <button
