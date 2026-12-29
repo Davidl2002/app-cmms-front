@@ -78,6 +78,7 @@ export async function downloadBitacoraReportRequest(params = {}, formato = 'pdf'
   const response = await apiClient.get(endpoint, {
     params: cleanParams(params),
     responseType: 'blob',
+    timeout: 120000,
   });
   const blobUrl = window.URL.createObjectURL(new Blob([response.data]));
   const link = document.createElement('a');

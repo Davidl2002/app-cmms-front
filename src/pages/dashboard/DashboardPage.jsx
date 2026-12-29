@@ -154,7 +154,7 @@ export default function DashboardPage() {
       code: 'MAESTROS',
       desc: 'Equipos, ubicaciones, activos agrupados y frecuencias.',
       icon: Cpu,
-      roles: [ROLES.SUPERADMIN, ROLES.ADMIN, ROLES.VERIFICADOR, ROLES.TECNICO],
+      roles: [ROLES.SUPERADMIN, ROLES.ADMIN, ROLES.TECNICO],
       accent: 'bg-zinc-100 text-zinc-800 border-zinc-300',
     },
     {
@@ -163,7 +163,7 @@ export default function DashboardPage() {
       code: 'PDF / EXCEL',
       desc: 'Descarga oficial de formatos con imágenes y firmas.',
       icon: FileSpreadsheet,
-      roles: [ROLES.SUPERADMIN, ROLES.ADMIN, ROLES.VERIFICADOR],
+      roles: [ROLES.SUPERADMIN, ROLES.ADMIN],
       accent: 'bg-amber-50 text-amber-700 border-amber-200',
     },
     {
